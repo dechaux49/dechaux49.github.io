@@ -542,3 +542,104 @@ return Object.freeze({createAdaptive,bindCanvasRecovery,createThermalInput});
 
 return Object.freeze({...m0,...m6,...m7,...m8,...m9});
 })();
+
+/* GM05 AGM V5 Validation V2: chargeur terrain borné, sans registre mémoire supplémentaire. */
+/* GM05: WebP container preflight. Does not decode or promise physical RAM bounds. */
+(function(root){'use strict';
+const fail=reason=>({ok:false,reason});
+function inspect(input,{maxEncoded=4*1048576,maxSide=4096,maxFrames=64,maxDecoded=8*1048576,maxChunks=512,allowAnimation=true}={}){
+ if(!(input instanceof Uint8Array)||![maxEncoded,maxSide,maxFrames,maxDecoded,maxChunks].every(x=>Number.isSafeInteger(x)&&x>0))return fail('input');
+ const a=input, n=a.length;if(n<20||n>maxEncoded)return fail('encoded');
+ const d=new DataView(a.buffer,a.byteOffset,n),u16=p=>d.getUint16(p,true),u32=p=>d.getUint32(p,true),u24=p=>a[p]+256*a[p+1]+65536*a[p+2],tag=p=>String.fromCharCode(a[p],a[p+1],a[p+2],a[p+3]);
+ if(tag(0)!=='RIFF'||tag(8)!=='WEBP'||u32(4)!==n-8)return fail('riff');
+ let chunks=0,w=0,h=0,flags=0,ext=false,anim=false,frames=0,still=0,alpha=false,iccp=false,exif=false,xmp=false;
+ function block(p,end){if(++chunks>maxChunks||end-p<8)throw Error('chunk');const size=u32(p+4),start=p+8,stop=start+size,next=stop+(size&1);if(next>end||(size&1&&a[stop]!==0))throw Error('chunk-bounds');return {t:tag(p),size,start,stop,next};}
+ function dimensions(c){const p=c.start;if(c.t==='VP8 '){if(c.size<10||(a[p]&1)||a[p+3]!==157||a[p+4]!==1||a[p+5]!==42)throw Error('vp8');return [u16(p+6)&16383,u16(p+8)&16383];}if(c.t==='VP8L'){if(c.size<5||a[p]!==47||(a[p+4]&224))throw Error('vp8l');const v=u32(p+1);return [(v&16383)+1,((v>>>14)&16383)+1];}throw Error('bitstream');}
+ function bound(x,y,f=1){if(!x||!y||x>maxSide||y>maxSide||f>maxFrames||x*y*4*f>maxDecoded)throw Error('decoded-limit');}
+ try{for(let p=12;p<n;){const c=block(p,n);p=c.next;const s=c.start;
+ switch(c.t){
+ case 'VP8X':if(ext||c.start!==20||c.size!==10||(a[s]&193)||a[s+1]||a[s+2]||a[s+3])throw Error('vp8x');ext=true;flags=a[s];w=u24(s+4)+1;h=u24(s+7)+1;bound(w,h);if(flags&2&&!allowAnimation)throw Error('animation-disabled');break;
+ case 'ICCP':if(!ext||iccp||still||anim)throw Error('iccp');iccp=true;break;
+ case 'EXIF':if(!ext||exif)throw Error('exif');exif=true;break;
+ case 'XMP ':if(!ext||xmp)throw Error('xmp');xmp=true;break;
+ case 'ALPH':if(!ext||alpha||still||anim||!c.size)throw Error('alpha');alpha=true;break;
+ case 'VP8 ':case 'VP8L':{if(still||anim||(flags&2)||(alpha&&c.t==='VP8L'))throw Error('still');const [x,y]=dimensions(c);bound(x,y);if(ext&&(w!==x||h!==y))throw Error('dimension-mismatch');w=x;h=y;still=1;break;}
+ case 'ANIM':if(!ext||!(flags&2)||anim||still||c.size!==6)throw Error('anim');anim=true;break;
+ case 'ANMF':{if(!anim||still||c.size<16||a[s+15]&252)throw Error('frame');const x=u24(s)*2,y=u24(s+3)*2,fw=u24(s+6)+1,fh=u24(s+9)+1;if(x+fw>w||y+fh>h)throw Error('frame-bounds');bound(w,h,++frames);let image=0,al=false;for(let q=s+16;q<c.stop;){const z=block(q,c.stop);q=z.next;if(z.t==='ALPH'){if(al||image||!z.size)throw Error('frame-alpha');al=true;}else if(z.t==='VP8 '||z.t==='VP8L'){if(image||(al&&z.t==='VP8L'))throw Error('frame-image');const [iw,ih]=dimensions(z);if(iw!==fw||ih!==fh)throw Error('frame-dimensions');image++;}}if(image!==1)throw Error('missing-frame');break;}
+ default:break; // unknown chunks allowed, bounded by encoded size and maxChunks
+ }}if(anim?(!frames||still):(!still||frames||(flags&2)))throw Error('missing-image');if(ext&&(((flags&32)!==0)!==iccp||((flags&8)!==0)!==exif||((flags&4)!==0)!==xmp))throw Error('metadata-flags');if(alpha&&!(flags&16))throw Error('alpha-flag');bound(w,h,anim?frames:1);
+ return {ok:true,width:w,height:h,frames:anim?frames:1,encodedBytes:n,decodedBytes:w*h*4*(anim?frames:1),animated:anim,chunks};
+ }catch(e){return fail(e.message);}
+}
+// Stream bounded against the trusted exact expected file size. Never use arrayBuffer() on an unbounded response.
+async function readExact(res,size,{maxEncoded=4*1048576}={}){
+ if(!Number.isSafeInteger(size)||size<=0||size>maxEncoded||!res.ok||!res.body)throw Error('response');
+ const declared=res.headers.get('Content-Length');if(declared!==null&&Number(declared)!==size)throw Error('content-length');
+ const r=res.body.getReader(),out=new Uint8Array(size);let pos=0,done=false;
+ try{while(true){const v=await r.read();if(v.done){done=true;break;}if(!v.value?.byteLength||v.value.byteLength>size-pos)throw Error('stream-limit');out.set(v.value,pos);pos+=v.value.byteLength;}if(pos!==size)throw Error('truncated');return out;}finally{if(!done)try{await r.cancel()}catch{}r.releaseLock();}
+}
+const api={inspect,readExact};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.GM05=Object.freeze(api);
+})(globalThis);
+
+var CM_TERRAIN_LIB=(()=>{
+// Node CJS export handled by caller; browser global parser passed explicitly.
+function createGM05({manifest,inspect,fetcher,hash,decode,dispose,report=()=>{},clock=()=>performance.now(),timeout=10000,cancelGrace=50,backoff=1000,maxAttempts=3,profile={maxEncoded:262144,maxSide:1024,maxFrames:1,maxDecoded:4194304,allowAnimation:false}}){
+ const table=new Map(), specs=new Map(), state=new Map(), empty=Promise.resolve(null);const n=x=>Number.isSafeInteger(x)&&x>0;
+ if(![timeout,cancelGrace,backoff,maxAttempts,profile.maxEncoded,profile.maxSide,profile.maxDecoded].every(n)||!Array.isArray(manifest)||manifest.length>256||![inspect,fetcher,hash,decode,dispose].every(x=>typeof x==='function'))throw Error('config');
+ const p=Object.freeze({...profile});
+ for(const a of manifest){if(!/^[a-zA-Z0-9_.:-]{1,70}$/.test(a.key)||table.has(a.key)||!/^real\/gr[0-9]\.webp$/.test(a.url)||![a.bytes,a.width,a.height].every(n)||a.bytes>p.maxEncoded||a.width>p.maxSide||a.height>p.maxSide||a.width*a.height*4>p.maxDecoded||!/^([a-f0-9]{64})$/.test(a.sha256))throw Error('manifest');table.set(a.key,Object.freeze({...a}));specs.set(a.key,Object.freeze({family:'gri',key:a.key,bytes:a.width*a.height*4,scratch:a.bytes*3}));}
+ const stats={starts:0,ready:0,denied:0,late:0,uncertain:0,recovered:0,disposeFailures:0,reportFailures:0,failures:{}};
+ // Only state transitions emit. Repeated denied requests do not emit.
+ function emit(code){try{const r=report(code);if(r&&typeof r.then==='function')Promise.resolve(r).catch(()=>{stats.reportFailures++});}catch{stats.reportFailures++}}let last=0;
+ const now=()=>{const t=clock();if(!Number.isFinite(t))throw Error('clock');return last=Math.max(last,t)};
+ const clean=()=>({status:'clean',scratchClean:true});const uncertain=()=>({status:'uncertain',scratchClean:false});
+ const error=(code,retry=false)=>Object.assign(Error(code),{code,retry});
+ function note(k,code,retry){const old=state.get(k),attempts=(old?.attempts||0)+1;state.set(k,{code,attempts,blocked:!retry||attempts>=maxAttempts,until:now()+backoff*2**Math.min(attempts-1,8)});stats.failures[code]=(stats.failures[code]||0)+1;emit('fallback');}
+ function allowed(k){let s=state.get(k);return table.has(k)&&(!s||(!s.blocked&&now()>=s.until))}
+ function spec(k){return specs.get(k)||null;} // policy estimate: encoded buffer + Blob + hash copy, not native decoder overhead
+ function cleanup(v){try{const r=dispose(v);if(r&&typeof r.then==='function')Promise.resolve(r).catch(()=>{});if(r===true){emit('release');return true;}}catch{}stats.disposeFailures++;emit('refuse');return false}
+ async function body(a,signal){let res,reader,done=false,value=null,decodedBytes=null;let stage='network';try{
+  if(signal.aborted)throw error('cancelled');
+  res=await fetcher(a.url,{signal,credentials:'same-origin',redirect:'error'});
+  if(!res?.ok)throw error('http',res?.status===429||res?.status>=500);
+  stage='header';if(!res.body)throw error('body');
+  const len=res.headers.get('Content-Length');if(len!==null&&Number(len)!==a.bytes)throw error('length');
+  const mime=res.headers.get('Content-Type');if(mime&&!/^image\/webp(?:\s*;|$)/i.test(mime))throw error('mime');
+  stage='stream';reader=res.body.getReader();const out=new Uint8Array(a.bytes);let pos=0;
+  for(;;){if(signal.aborted)throw error('cancelled');const r=await reader.read();if(r.done){done=true;break;}if(!(r.value instanceof Uint8Array)||!r.value.byteLength||r.value.byteLength>a.bytes-pos)throw error('stream-limit');out.set(r.value,pos);pos+=r.value.byteLength;}
+  if(pos!==a.bytes)throw error('truncated',true);
+  reader.releaseLock();reader=null;
+  if(signal.aborted)throw error('cancelled');stage='parse';const info=inspect(out,p);if(!info.ok||info.width!==a.width||info.height!==a.height||info.frames!==1)throw error('format');
+  stage='hash';if(await hash(out)!==a.sha256)throw error('integrity');
+  if(signal.aborted)throw error('cancelled');stage='decode';value=await decode(out,signal);
+  if(!value)throw error('decode');
+  const w=value.width,h=value.height;const size=w*h*4;if(n(w)&&n(h)&&n(size))decodedBytes=size;
+  if(w!==a.width||h!==a.height)throw error('dimensions');if(signal.aborted)throw error('cancelled');
+  return {status:'ready',scratchClean:true,value,bytes:a.width*a.height*4};
+ }catch(e){let safe=true;
+  try{if(reader){if(!done)await reader.cancel();reader.releaseLock();}else if(res?.body&&!done){if(res.body.locked)safe=false;else await res.body.cancel();}}catch{safe=false;}
+  let retained=false;if(value&&!cleanup(value)){safe=false;retained=true;}
+  // Decode rejection cannot attest that a custom decoder has cleaned partial native allocations.
+  if(stage==='decode'&&!value&&!e?.clean)safe=false;
+  const code=e?.code&&['cancelled','http','body','length','mime','stream-limit','truncated','format','integrity','decode','dimensions'].includes(e.code)?e.code:stage;
+  return {result:safe?clean():{...uncertain(),...(retained?{value,bytes:decodedBytes}: {})},code,retry:safe&&(e?.retry===true||(!e?.code&&['network','stream'].includes(stage)))};
+ }}
+ async function load(s,outer){const a=table.get(s.key),expected=spec(s.key);if(!a||s.family!=='gri'||s.bytes!==expected.bytes||s.scratch!==expected.scratch||!allowed(s.key)||outer.aborted){stats.denied++;return clean();}
+  stats.starts++;emit('miss');const ctrl=new AbortController();let timer,grace,resolveStop;const stop=new Promise(r=>resolveStop=r);
+  function abort(){ctrl.abort();grace=setTimeout(()=>resolveStop({stop:true,code:'cancelled'}),cancelGrace);}outer.addEventListener('abort',abort,{once:true});
+  timer=setTimeout(()=>{ctrl.abort();resolveStop({stop:true,code:'timeout'});},timeout);
+  const work=body(a,ctrl.signal);try{const r=await Promise.race([work,stop]);if(r.stop){stats.uncertain++;note(s.key,r.code,false);const recovery=work.then(v=>{stats.late++;const confirmed=v.status==='ready'?cleanup(v.value):v.result?.scratchClean===true;if(confirmed){stats.recovered++;return true;}if(v.status==='ready')return {...uncertain(),value:v.value,bytes:v.bytes};return v.result?.value!=null?v.result:false;},()=>false);return {...uncertain(),recovery};}
+   if(r.status==='ready'){state.delete(s.key);stats.ready++;emit('create');return r;}
+   if(r.result.scratchClean!==true)stats.uncertain++;if(r.code!=='cancelled')note(s.key,r.code,r.retry);return r.result;
+  }finally{clearTimeout(timer);clearTimeout(grace);outer.removeEventListener('abort',abort);}
+ }
+ function requestTerrain(port,k,opts){if(!allowed(k)){stats.denied++;return empty;}return port.request(spec(k),opts);}
+ return Object.freeze({spec,allowed,requestTerrain,load,dispose:cleanup,snapshot:()=>({ ...stats,failures:{...stats.failures},states:[...state].map(([key,v])=>({key,...v}))})});
+}
+
+const manifest=[{"key":"gr0","url":"real/gr0.webp","bytes":67310,"width":1024,"height":1024,"sha256":"0353df164f66778c5713e21dc0b3eb528524871ee5349d0db0f6ce1cc330d08a"},{"key":"gr1","url":"real/gr1.webp","bytes":86044,"width":1024,"height":1024,"sha256":"479ee08206da6ee6506d2aed89319392c8c624762fff4344180a3aaddac24f0e"},{"key":"gr2","url":"real/gr2.webp","bytes":134644,"width":1024,"height":1024,"sha256":"1665f78c65937c6413b94d284ffa372fac397a9c64735d0126a330125953f4e2"},{"key":"gr3","url":"real/gr3.webp","bytes":123218,"width":1024,"height":1024,"sha256":"71265b4ccf0b7569c7ef71cd5bd77dba9640ed1d86ce9edf46e1d6ad54159d74"},{"key":"gr4","url":"real/gr4.webp","bytes":73236,"width":1024,"height":1024,"sha256":"60383686139f50c23d2c29064dbd2a972df5e66e5c38bdd1e1e2f344b6e2c8f6"},{"key":"gr5","url":"real/gr5.webp","bytes":105976,"width":1024,"height":1024,"sha256":"11a9459ea60943fe650abb73d3ae0769f052609fe500cb2508902c281c28c12d"},{"key":"gr6","url":"real/gr6.webp","bytes":92184,"width":1024,"height":1024,"sha256":"7da32f0d1ab0315abdf18e04c8813cc9d67074edcdf749003d656567835adf55"},{"key":"gr7","url":"real/gr7.webp","bytes":104470,"width":1024,"height":1024,"sha256":"77af6b509d9ad6440a8000f898d4102fb720a0e102d393bb0395b911e77fb37f"},{"key":"gr8","url":"real/gr8.webp","bytes":93874,"width":1024,"height":1024,"sha256":"fe3e7afdb9a488844f72cf7629604f8d5c8b947447ce625e1945eedc3521255d"},{"key":"gr9","url":"real/gr9.webp","bytes":109160,"width":1024,"height":1024,"sha256":"91126a565f9b21fdba8aa353de654d4d6d4fa76cf4f640859636b7d30156847d"}];
+function create(report){
+ if(typeof Image!=='function'||typeof Image.prototype.decode!=='function'||typeof URL.createObjectURL!=='function'||typeof crypto==='undefined'||!crypto.subtle||typeof fetch!=='function'||!globalThis.GM05)return null;
+ return createGM05({manifest,inspect:GM05.inspect,fetcher:(...a)=>fetch(...a),hash:async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join(''),decode:async bytes=>{const im=new Image();im.decoding='async';const url=URL.createObjectURL(new Blob([bytes],{type:'image/webp'}));try{im.src=url;await im.decode();return im;}catch(e){im.removeAttribute('src');throw e;}finally{URL.revokeObjectURL(url);}},dispose:im=>{im.removeAttribute('src');return !im.hasAttribute('src')&&im.naturalWidth===0&&im.naturalHeight===0;},report});
+}
+return Object.freeze({create});})();
