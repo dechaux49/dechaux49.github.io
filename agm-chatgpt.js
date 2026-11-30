@@ -460,32 +460,34 @@ const m9=(()=>{
 
 // One producer for GM06 render state; feed existing measured FPS windows, no timer.
 // A slow frame is not proof of CPU/GPU bottleneck or thermal state.
-function createAdaptive({coord,apply,initial=2,thermalInput=null,targetFps=60}={}){
- if(!coord?.agm||typeof coord.signal!=='function'||typeof apply!=='function'||![1,2].includes(initial)||![30,60].includes(targetFps)|| (thermalInput!==null&&typeof thermalInput.hint!=='function'))throw Error('adaptive config');
- let quality=initial,slow=coord.snapshot().slow===true,low=0,high=0,rev=0,busy=false,changes=0,uncertain=false;
- function sample(fps,seconds,visible=true,thermal='unknown'){
+function createAdaptive({coord,apply,initial=2,thermalInput=null,targetFps=60,recoverySeconds=8,fastDropSeconds=0}={}){
+ if(!coord?.agm||typeof coord.signal!=='function'||typeof apply!=='function'||![1,2].includes(initial)||![30,60].includes(targetFps)|| (thermalInput!==null&&typeof thermalInput.hint!=='function')||!Number.isFinite(recoverySeconds)||recoverySeconds<8||recoverySeconds>120||!Number.isFinite(fastDropSeconds)||fastDropSeconds<0||fastDropSeconds>4)throw Error('adaptive config');
+ let quality=initial,slow=coord.snapshot().slow===true,low=0,high=0,veryLow=0,rev=0,busy=false,changes=0,uncertain=false;
+ function sample(fps,seconds,visible=true,thermal='unknown',allowPromotion=true){
   if(busy||uncertain)return quality;
   if(thermalInput!==null){try{thermal=thermalInput.hint();}catch{thermal='unknown';}}
-  if(visible!==true||!Number.isFinite(fps)||fps<=0||fps>1000||!Number.isFinite(seconds)||seconds<=0||seconds>2||!['unknown','normal','severe','warm','critical'].includes(thermal)){low=high=0;return quality;}
+  if(visible!==true||!Number.isFinite(fps)||fps<=0||fps>1000||!Number.isFinite(seconds)||seconds<=0||seconds>2||!['unknown','normal','severe','warm','critical'].includes(thermal)){low=high=veryLow=0;return quality;}
   // When the real renderer starts in low quality, keep optional work gated.
   if(quality===1&&!slow){busy=true;try{if(!coord.agm.canOptimize()||coord.signal('GM06','render-slow',rev++)!==true)return quality;slow=true;}finally{busy=false}}
+  if(quality===2&&fastDropSeconds>0&&fps<(targetFps===30?12:24))veryLow=Math.min(fastDropSeconds,veryLow+seconds);else veryLow=0;
   if(thermal==='critical'){low=4;high=0;}
   else if(fps<(targetFps===30?19:38)||thermal==='severe'||thermal==='warm'){low=Math.min(4,low+seconds);high=0;}
-  else if(fps>=(targetFps===30?26:52)){high=Math.min(8,high+seconds);low=0;}else{low=high=0;}
-  if(low<4&&high<8)return quality;
-  const target=low>=4?1:2;
+  else if(fps>=(targetFps===30?26:52)){high=allowPromotion===true?Math.min(recoverySeconds,high+seconds):0;low=0;}else{low=high=0;}
+  const drop=low>=4||(fastDropSeconds>0&&veryLow>=fastDropSeconds);
+  if(!drop&&high<recoverySeconds)return quality;
+  const target=drop?1:2;
   if(target===quality&&slow===(quality===1))return quality;
   busy=true;try{
    if(!coord.agm.canOptimize())return quality;
    if(target===2&&coord.snapshot().pressure)return quality;
    // Gate optional work before lowering quality, clear only after successful restoration.
    if(target===1&&!slow){if(!coord.signal('GM06','render-slow',rev++))return quality;slow=true;}
-   if(target!==quality){try{const result=apply(target);if(result===false)return quality;if(result!==true){if(result&&typeof result.then==='function')Promise.resolve(result).catch(()=>{});uncertain=true;return quality;}}catch{uncertain=true;return quality;}quality=target;changes++;low=high=0;}
+   if(target!==quality){try{const result=apply(target);if(result===false)return quality;if(result!==true){if(result&&typeof result.then==='function')Promise.resolve(result).catch(()=>{});uncertain=true;return quality;}}catch{uncertain=true;return quality;}quality=target;changes++;low=high=veryLow=0;}
    if(target===2&&slow){if(coord.signal('GM06','render-normal',rev++))slow=false;}
    return quality;
   }finally{busy=false;}
  }
- return Object.freeze({sample,reset(){low=high=0;},snapshot:()=>({quality,slow,changes,uncertain})});
+ return Object.freeze({sample,reset(){low=high=veryLow=0;},snapshot:()=>({quality,slow,changes,uncertain})});
 }
 // Event-only recovery for the existing scratch owner. No new resource allocation.
 function bindCanvasRecovery({canvas,context,owner,report=()=>{}}){
@@ -640,6 +642,6 @@ function createGM05({manifest,inspect,fetcher,hash,decode,dispose,report=()=>{},
 const manifest=[{"key":"gr0","url":"real/gr0.webp","bytes":67310,"width":1024,"height":1024,"sha256":"0353df164f66778c5713e21dc0b3eb528524871ee5349d0db0f6ce1cc330d08a"},{"key":"gr1","url":"real/gr1.webp","bytes":86044,"width":1024,"height":1024,"sha256":"479ee08206da6ee6506d2aed89319392c8c624762fff4344180a3aaddac24f0e"},{"key":"gr2","url":"real/gr2.webp","bytes":134644,"width":1024,"height":1024,"sha256":"1665f78c65937c6413b94d284ffa372fac397a9c64735d0126a330125953f4e2"},{"key":"gr3","url":"real/gr3.webp","bytes":123218,"width":1024,"height":1024,"sha256":"71265b4ccf0b7569c7ef71cd5bd77dba9640ed1d86ce9edf46e1d6ad54159d74"},{"key":"gr4","url":"real/gr4.webp","bytes":73236,"width":1024,"height":1024,"sha256":"60383686139f50c23d2c29064dbd2a972df5e66e5c38bdd1e1e2f344b6e2c8f6"},{"key":"gr5","url":"real/gr5.webp","bytes":105976,"width":1024,"height":1024,"sha256":"11a9459ea60943fe650abb73d3ae0769f052609fe500cb2508902c281c28c12d"},{"key":"gr6","url":"real/gr6.webp","bytes":92184,"width":1024,"height":1024,"sha256":"7da32f0d1ab0315abdf18e04c8813cc9d67074edcdf749003d656567835adf55"},{"key":"gr7","url":"real/gr7.webp","bytes":104470,"width":1024,"height":1024,"sha256":"77af6b509d9ad6440a8000f898d4102fb720a0e102d393bb0395b911e77fb37f"},{"key":"gr8","url":"real/gr8.webp","bytes":93874,"width":1024,"height":1024,"sha256":"fe3e7afdb9a488844f72cf7629604f8d5c8b947447ce625e1945eedc3521255d"},{"key":"gr9","url":"real/gr9.webp","bytes":109160,"width":1024,"height":1024,"sha256":"91126a565f9b21fdba8aa353de654d4d6d4fa76cf4f640859636b7d30156847d"}];
 function create(report){
  if(typeof Image!=='function'||typeof Image.prototype.decode!=='function'||typeof URL.createObjectURL!=='function'||typeof crypto==='undefined'||!crypto.subtle||typeof fetch!=='function'||!globalThis.GM05)return null;
- return createGM05({manifest,inspect:GM05.inspect,fetcher:(...a)=>fetch(...a),hash:async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join(''),decode:async bytes=>{const im=new Image();im.decoding='async';const url=URL.createObjectURL(new Blob([bytes],{type:'image/webp'}));try{im.src=url;await im.decode();return im;}catch(e){im.removeAttribute('src');throw e;}finally{URL.revokeObjectURL(url);}},dispose:im=>{im.removeAttribute('src');return !im.hasAttribute('src')&&im.naturalWidth===0&&im.naturalHeight===0;},report});
+ return createGM05({manifest,inspect:GM05.inspect,fetcher:(...a)=>fetch(...a),hash:async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join(''),decode:async bytes=>{const im=new Image();im.decoding='async';const url=URL.createObjectURL(new Blob([bytes],{type:'image/webp'}));try{im.src=url;await im.decode();return im;}catch(e){im.src='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';throw e;}finally{URL.revokeObjectURL(url);}},dispose:im=>{/* v53.1 (Claude) : pas de removeAttribute('src') — Chromium 148+ cloue les <img> sans source (voir realiste.js cmDropSceneImage) */im.src='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';return im.getAttribute('src')==='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';},report});
 }
 return Object.freeze({create});})();
