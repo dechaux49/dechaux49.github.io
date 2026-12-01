@@ -184,7 +184,19 @@ function drawHeroR(a,t,skinId,scale){
   // bouclier énergétique
   if(typeof GL==='function'&&GL('shield')>=1&&(isPl||a.sx!==undefined)){g.save();try{g.strokeStyle='rgba(111,227,255,'+(.22+.08*Math.sin(t*3))+')';g.lineWidth=4;g.beginPath();g.ellipse(0,-130-J.hover,95,150,0,0,7);g.stroke();}finally{g.restore();}}
   // demi-tour en volume
-  const face=a.face||1;spring(st,'yaw',face*45,dt,55,2*Math.sqrt(55)*1.05);
+  let face=a.face||1;
+  // Lot147: the articulated fallback must show the swing rather than the
+  // static frontal sprite during a turn. Lock the side to the strike origin.
+  if(isPl&&mining){
+    const aim=a.swingAim;
+    if(st.artStrikeAim!==aim||st.artStrikeFace===undefined){
+      const valid=aim&&[aim.x,aim.y,aim.fromX,aim.fromY].every(Number.isFinite);
+      const dx=valid?(aim.x-aim.fromX)-(aim.y-aim.fromY):0;
+      st.artStrikeFace=Math.abs(dx)>1e-6?(dx<0?-1:1):(face<0?-1:1);
+      st.artStrikeAim=aim;
+    }
+    face=st.artStrikeFace;J.yaw=face*45;st.V.yaw=0;
+  }else{st.artStrikeAim=undefined;st.artStrikeFace=undefined;spring(st,'yaw',face*45,dt,55,2*Math.sqrt(55)*1.05);}
   cx.save();try{cx.translate(s0[0],s0[1]);cx.globalAlpha*=a.alpha===undefined?1:a.alpha;
   {const hv=clamp(J.hover/14,0,1),sr=targetH*.27*(1-.3*hv),sg=hv===0?cmHeroGradient64('rest',sr):cx.createRadialGradient(0,0,1,0,0,sr);if(hv!==0){sg.addColorStop(0,'rgba(0,0,0,'+(.5-.2*hv)+')');sg.addColorStop(1,'rgba(0,0,0,0)');}cx.fillStyle=sg;cx.beginPath();cx.ellipse(0,0,sr,sr*.32,0,0,7);cx.fill();}
   cx.scale(u,u);
@@ -207,7 +219,7 @@ function drawHeroR(a,t,skinId,scale){
 const HF={"ref": 280, "A20": [102.0, 296, 0.87], "A21": [124.0, 293, 0.87], "A22": [99.0, 284, 0.87], "A23": [102.0, 282, 0.87], "A24": [108.0, 286, 0.87], "A25": [106.0, 273, 0.87], "A26": [90.0, 217, 0.87], "A32": [175.0, 269, 0.87], "A33": [147.0, 289, 0.87], "W00": [88.1, 290, 1], "W01": [88.1, 290, 1], "W02": [88.1, 290, 1], "W03": [88.1, 290, 1], "W04": [88.1, 290, 1], "W05": [88.1, 290, 1], "W06": [88.1, 290, 1], "W07": [88.1, 290, 1], "W08": [88.1, 290, 1], "W09": [88.1, 290, 1], "W10": [88.1, 290, 1], "W11": [88.1, 290, 1], "W12": [88.1, 290, 1], "W13": [88.1, 290, 1], "W14": [88.1, 290, 1], "B00": [96.0, 286, 1], "B01": [96.0, 286, 1], "B02": [96.0, 286, 1], "B03": [96.0, 286, 1], "B04": [96.0, 286, 1], "B05": [96.0, 286, 1], "B06": [96.0, 286, 1], "B07": [96.0, 286, 1], "B08": [96.0, 286, 1], "B09": [96.0, 286, 1], "B10": [96.0, 286, 1], "B11": [96.0, 286, 1], "B12": [96.0, 286, 1], "B13": [96.0, 286, 1], "B14": [96.0, 286, 1], "I00": [125.3, 294, 0.82], "I01": [125.3, 294, 0.82], "I02": [125.3, 294, 0.82], "I03": [125.3, 294, 0.82], "I04": [125.3, 294, 0.82], "I05": [125.3, 294, 0.82], "I06": [125.3, 294, 0.82], "I07": [125.3, 294, 0.82], "I08": [125.3, 294, 0.82], "I09": [125.3, 294, 0.82], "I10": [125.3, 294, 0.82], "I11": [125.3, 294, 0.82], "I12": [125.3, 294, 0.82], "I13": [125.3, 294, 0.82], "I14": [125.3, 294, 0.82], "I15": [125.3, 294, 0.82], "I16": [125.3, 294, 0.82], "I17": [125.3, 294, 0.82], "I18": [125.3, 294, 0.82], "I19": [125.3, 294, 0.82], "I20": [125.3, 294, 0.82], "I21": [125.3, 294, 0.82], "I22": [125.3, 294, 0.82], "I23": [125.3, 294, 0.82], "P00": [83.6, 293, 1], "P01": [83.6, 293, 1], "P02": [83.6, 293, 1], "P03": [83.6, 293, 1], "P04": [83.6, 293, 1], "P05": [83.6, 293, 1], "P06": [83.6, 293, 1], "P07": [83.6, 293, 1], "P08": [83.6, 293, 1], "P09": [83.6, 293, 1], "P10": [83.6, 293, 1], "P11": [83.6, 293, 1], "P12": [83.6, 293, 1], "P13": [83.6, 293, 1], "P14": [83.6, 293, 1], "F00": [83.6, 303, 1], "F01": [83.6, 303, 1], "F02": [83.6, 303, 1], "F03": [83.6, 303, 1], "F04": [83.6, 303, 1], "F05": [83.6, 303, 1], "F06": [83.6, 303, 1], "F07": [83.6, 303, 1], "F08": [83.6, 303, 1], "F09": [83.6, 303, 1], "F10": [83.6, 303, 1], "F11": [83.6, 303, 1], "F12": [83.6, 303, 1], "F13": [83.6, 303, 1], "F14": [83.6, 303, 1], "D00": [71.5, 288, 1], "D01": [71.5, 288, 1], "D02": [71.5, 288, 1], "D03": [71.5, 288, 1], "D04": [71.5, 288, 1], "D05": [71.5, 288, 1], "D06": [71.5, 288, 1], "D07": [71.5, 288, 1], "D08": [71.5, 288, 1], "D09": [71.5, 288, 1], "D10": [71.5, 288, 1], "D11": [71.5, 288, 1], "D12": [71.5, 288, 1], "D13": [71.5, 288, 1], "D14": [71.5, 288, 1]};for(const [d,m] of [['m_SE',[100,300,1]],['m_NE',[100,300,1]],['m_N',[100,300,1]],['p_SE',[190,395,1]],['p_S',[190,395,1]],['p_E',[190,395,1]],['r_S',[100,300,1]]])for(let i=0;i<15;i++)HF[d+'_'+String(i).padStart(2,'0')]=m;
 // Prewarm only the frame families used by the current rendering mode. IM remains the sole image owner.
 const HFN=Object.keys(HF).filter(k=>k!=='ref');
-const cmHeroGroups={common:{names:HFN.filter(n=>/^[PFD]\d+$/.test(n))},modern:{names:HFN.filter(n=>n.includes('_'))},legacy:{names:HFN.filter(n=>/^[ABWI]\d+$/.test(n))}};
+const cmHeroGroups={common:{names:HFN.filter(n=>/^[PF]\d+$/.test(n))},modern:{names:HFN.filter(n=>n.includes('_'))},legacy:{names:HFN.filter(n=>/^[ABWID]\d+$/.test(n))}};
 // Lot33: bound outstanding hero image requests. No new timer or image owner.
 const CM_HERO_INFLIGHT_MAX=6;let cmHeroInflight=0,cmHeroPumping=false,cmHeroPreferred=cmHeroGroups.modern;
 function cmHeroLoad(g,n){
@@ -256,7 +268,7 @@ const DIRN=['E','SE','S','SW','W','NW','N','NE'];
 const HD2=k=>Array.from({length:15},(_,i)=>k+'_'+String(i).padStart(2,'0'));
 const HDIRP={E:[HD('P'),1],W:[HD('P'),-1],S:[HD('F'),1],SE:[HD2('m_SE'),1],SW:[HD2('m_SE'),-1],N:[HD2('m_N'),1],NE:[HD2('m_NE'),1],NW:[HD2('m_NE'),-1]};
 function mineDir(a,isPl){const tg=isPl&&a.swing>0&&a.swingAim?a.swingAim:isPl&&typeof target!=='undefined'&&target&&!target.dead?target:null;
-  if(tg&&a.x!==undefined){const p=iso(a.x,a.y),q=iso(tg.x,tg.y),dx=q[0]-p[0],dy=q[1]-p[1],f=dx<0?-1:1;if(dy>0&&Math.abs(dx)<dy*.6)return ['p_S',f];if(dy>Math.abs(dx)*.25)return ['p_SE',f];return ['p_E',f];}
+  if(tg&&a.x!==undefined){/* Lot141: keep the original attack heading through wind-up and recovery, even after forced movement. */const locked=isPl&&a.swing>0&&tg===a.swingAim&&Number.isFinite(tg.fromX)&&Number.isFinite(tg.fromY);const p=iso(locked?tg.fromX:a.x,locked?tg.fromY:a.y),q=iso(tg.x,tg.y),dx=q[0]-p[0],dy=q[1]-p[1],f=dx<0?-1:1;if(dy>0&&Math.abs(dx)<dy*.6)return ['p_S',f];if(dy>Math.abs(dx)*.25)return ['p_SE',f];return ['p_E',f];}
   return ['p_SE',(a.face||1)>=0?1:-1];}
 const HF_BACK=Array.from({length:15},(_,i)=>'B'+String(i).padStart(2,'0'));const HF_IDLE=Array.from({length:24},(_,i)=>'I'+String(i).padStart(2,'0'));
 function hfMine(p){return p<.15?'A25':p<.30?'A21':p<.42?'A20':p<.50?'A22':p<.62?'A23':p<.80?'A24':'A25';}
@@ -279,11 +291,23 @@ function drawHeroF(a,t,skinId,scale){
   const jet=isPl||a.sx!==undefined?(typeof GL==='function'&&GL('jetpack')>=1):false;
   let n,faceO=0;const tid0=tool.id||'pioche';
   const NP=!window.HERO_OLD;
+  // Lot142: retain the last observed aim as the resting heading, without
+  // overriding actual movement or the legacy animation mode.
+  if(NP&&isPl&&!moving&&!ranged&&!window.WALK_OLD&&(swingP>=0||ready)){
+    const aim=swingP>=0?a.swingAim:target;
+    if(aim){const locked=swingP>=0&&Number.isFinite(aim.fromX)&&Number.isFinite(aim.fromY);
+      const dx=aim.x-(locked?aim.fromX:a.x),dy=aim.y-(locked?aim.fromY:a.y);
+      if(Number.isFinite(dx)&&Number.isFinite(dy)&&(dx!==0||dy!==0))st.dir=cmWalkDirection(dx,dy);
+    }
+  }
   if(swingP>=0&&!ranged){if(NP){const md=mineDir(a,isPl);n=md[0]+'_'+String(Math.min(14,Math.floor(swingP*15))).padStart(2,'0');faceO=md[1];}else n=hfMine(swingP);}
   else if(moving&&!jet){const nd=!window.WALK_OLD?((NP?HDIRP:HDIR)[DIRN[st.dir||0]]||(st.dir===1||st.dir===3?HDIR.S:null)):null;if(nd){const seq=nd[0];n=seq[Math.floor(st.walkPh*seq.length/(2*Math.PI))%seq.length];faceO=nd[1];}else{const seq=st.up?HF_BACK:HF_WALK;n=seq[Math.floor(st.walkPh*seq.length/(2*Math.PI))%seq.length];}}
   else if(ready){if(NP){const md=mineDir(a,isPl);n=md[0]+'_00';faceO=md[1];}else n='A25';}
   // Lot62: use existing directional poses for jetpack hover, not a walk cycle in the air.
   else if(jet&&isPl&&!window.WALK_OLD&&Number.isInteger(st.dir)&&st.dir>=0&&st.dir<8&&(NP||tid0!=='pioche')){const nd=(NP?HDIRP:HDIR)[DIRN[st.dir]]||HDIR.S;n=nd[0][0];faceO=!NP&&(st.dir===3||st.dir===5)?-1:nd[1];}
+  // Lot140: on foot, keep the last valid heading when stopping. The directional
+  // first frame is a pose, not a walk cycle; mining and jetpack still have priority.
+  else if(NP&&isPl&&!jet&&!moving&&!window.WALK_OLD&&Number.isInteger(st.dir)&&st.dir>=0&&st.dir<8){const nd=HDIRP[DIRN[st.dir]];n=nd[0][0];faceO=nd[1];}
   else if(NP)n='r_S_'+String(Math.floor(t*8)%15).padStart(2,'0');
   else{const q=Math.floor(t*12)%46,j=q<24?q:46-q;n=HF_IDLE[Math.min(23,j)];}
   // Lot63 (mode HERO_OLD seulement) : A24 n’a pas d’ancrage d’outil ; v53.2 : le héros de référence n’échange jamais son outil.
@@ -360,6 +384,8 @@ function cmOreColor(TT){let c=cmOreColors.get(TT);if(!c||c.c!==TT.c||c.c2!==TT.c
 let cmShadowCtx=null;const cmShadowGradients=new Map(),CM_SHADOW_MAX=48;
 // Lot67: protect exact proportional profiles from the high-cardinality dynamic cache.
 const cmShadowProportional67=new Map(),CM_SHADOW_PROPORTIONAL_MAX67=16;
+// Lot138: last exact numeric shadow profile per existing cache; no extra gradient.
+const cmShadowLast138=[{ratio:0,a:0,g:null},{ratio:0,a:0,g:null}];
 // Lot64: exact local-space gradients, two entries, no additional surface.
 const cmHeroGrad64={ctx:null,rest:null,glow:null};
 function cmHeroGradient64(kind,r,y=0){
@@ -376,12 +402,15 @@ function cmMonPulse68(kind,r,y,a){
   const key=kind===7?'m7':'m3',old=cmMonGlow68[key];if(old&&old.r===r&&old.y===y&&old.a===a)return old.g;
   const gc=kind===7?'190,110,255':'140,190,255',g=cx.createRadialGradient(0,y,1,0,y,r);g.addColorStop(0,'rgba('+gc+','+a+')');g.addColorStop(1,'rgba('+gc+',0)');cmMonGlow68[key]={r,y,a,g};return g;
 }
-function cmClearShadows(){cmClearMonGlow68();cmShadowGradients.clear();cmShadowProportional67.clear();cmShadowCtx=null;cmHeroGrad64.ctx=null;cmHeroGrad64.rest=cmHeroGrad64.glow=null;cmPoiGlow65.ctx=null;cmPoiGlow65.ruin=cmPoiGlow65.wreck=null;}
+function cmClearShadows(){cmClearDecorGlow150();cmShadowLast138[0].g=cmShadowLast138[1].g=null;cmClearMonGlow68();cmShadowGradients.clear();cmShadowProportional67.clear();cmShadowCtx=null;cmHeroGrad64.ctx=null;cmHeroGrad64.rest=cmHeroGrad64.glow=null;cmPoiGlow65.ctx=null;cmPoiGlow65.ruin=cmPoiGlow65.wreck=null;}
 function cmShadow(X,Y,inner,rx,ry,a,proportional=false){
   if(cmShadowCtx!==cx){cmClearShadows();cmShadowCtx=cx;}
   if(!Number.isFinite(X)||!Number.isFinite(Y)||!Number.isFinite(rx)||rx<=0||!Number.isFinite(ry)||ry<0||!Number.isFinite(inner)||inner<0){const g=cx.createRadialGradient(X,Y,inner,X,Y,rx);g.addColorStop(0,'rgba(0,0,0,'+a+')');g.addColorStop(1,'rgba(0,0,0,0)');cx.fillStyle=g;cx.beginPath();cx.ellipse(X,Y,rx,ry,0,0,7);cx.fill();return;}
-  const ratio=inner/rx,key=ratio+'|'+a,cache=proportional?cmShadowProportional67:cmShadowGradients,limit=proportional?CM_SHADOW_PROPORTIONAL_MAX67:CM_SHADOW_MAX;let g=cache.get(key);
-  if(!g){g=cx.createRadialGradient(0,0,ratio,0,0,1);g.addColorStop(0,'rgba(0,0,0,'+a+')');g.addColorStop(1,'rgba(0,0,0,0)');if(cache.size>=limit)cache.delete(cache.keys().next().value);cache.set(key,g);}
+  const ratio=inner/rx,last=cmShadowLast138[proportional?1:0];let g;
+  if(last.g&&last.ratio===ratio&&last.a===a&&typeof a==='number')g=last.g;
+  else{const key=ratio+'|'+a,cache=proportional?cmShadowProportional67:cmShadowGradients,limit=proportional?CM_SHADOW_PROPORTIONAL_MAX67:CM_SHADOW_MAX;g=cache.get(key);
+    if(!g){g=cx.createRadialGradient(0,0,ratio,0,0,1);g.addColorStop(0,'rgba(0,0,0,'+a+')');g.addColorStop(1,'rgba(0,0,0,0)');if(cache.size>=limit)cache.delete(cache.keys().next().value);cache.set(key,g);}
+    last.ratio=ratio;last.a=a;last.g=g;}
   cx.beginPath();cx.ellipse(X,Y,rx,ry,0,0,7);cx.save();try{cx.translate(X,Y);cx.scale(rx,rx);cx.fillStyle=g;cx.fill();}finally{cx.restore();}
 }
 function drawOreR(o,t,im){
@@ -470,10 +499,23 @@ let terrainOwner=null;
 function cmTerrainRelease(trim=false){
  const o=terrainOwner;terrainOwner=null;
  try{CM_GROUND53.release();}catch(e){}
- if(o){o.pattern=null;o.lease=null;o.port.close();}
+ if(o){o.pattern=null;o.lease=null;cmStageFree55(o.stage);o.stage=null;o.port.close();}
  if(trim&&CM_COORD)CM_COORD.agm.trimIdleTerrain(10);
 }
 window.cmTerrainRelease=cmTerrainRelease;
+// v55 — Chromium bascule un canevas accéléré vers le processeur dès qu'on y peint un grand motif issu d'une image décodée
+// (histogramme Blink.Canvas.GPUFallbackToCPU, cas « grand motif »). Mesuré sur le vrai paquet : une bascule par image.
+// Le motif passe donc par un canevas intermédiaire, qui reste sur la carte graphique. Une seule surface à la fois.
+function cmStagePattern55(ctx,img){
+ try{const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;if(!cmStageOn55()||!(w>0&&h>0)||w*h>4194304)return {pattern:ctx.createPattern(img,'repeat'),stage:null};
+  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{alpha:true});if(!g)throw 0;g.drawImage(img,0,0);
+  const pat=ctx.createPattern(c,'repeat');if(!pat)throw 0;return {pattern:pat,stage:c};
+ }catch(e){try{return {pattern:ctx.createPattern(img,'repeat'),stage:null};}catch(_){return {pattern:null,stage:null};}}
+}
+// NO GO v55 : sur le banc, le motif intermédiaire supprime la bascule mais triple le temps d'image (114 ms contre 30) et casse le cache sol. Laboratoire seulement (CM_STAGE55=true), mesure téléphone requise.
+function cmStageOn55(){try{return window.CM_STAGE55===true||(typeof META!=='undefined'&&!!META.set&&META.set.stage55===true);}catch(e){return false;}}
+window.cmStageReset55=function(){PAT=null;try{cmTerrainRelease();}catch(e){}};
+function cmStageFree55(c){try{if(c){c.width=0;c.height=0;}}catch(e){}}
 function cmTerrainPattern(pi){
  if(!CM_COORD||!CM_TERRAIN)return null;
  if(terrainOwner&&(terrainOwner.pi!==pi||terrainOwner.ctx!==cx||!terrainOwner.port.valid()||cx.isContextLost?.()===true))cmTerrainRelease();
@@ -481,7 +523,7 @@ function cmTerrainPattern(pi){
  if(!terrainOwner){
    const port=CM_COORD.agm.GM.A.open({planet:pi});if(!port)return null;
    const o={pi,ctx:cx,port,pattern:null,lease:null,pending:false,next:0,attempts:0,poison:false};
-   if(!port.own(()=>{o.pattern=null;return !o.poison;})){port.close();return null;}
+   if(!port.own(()=>{o.pattern=null;cmStageFree55(o.stage);o.stage=null;return !o.poison;})){port.close();return null;}
    terrainOwner=o;
  }
  const o=terrainOwner;
@@ -493,7 +535,7 @@ function cmTerrainPattern(pi){
    if(!l)return;
    let accepted=false;
    try{if(terrainOwner!==o||!o.port.valid()||o.ctx!==cx||cx.isContextLost?.()===true)return;
-     const pat=o.ctx.createPattern(l.value,'repeat');if(!pat)throw Error('pattern');o.lease=l;o.pattern=pat;accepted=true;
+     const st=cmStagePattern55(o.ctx,l.value),pat=st.pattern;if(!pat){cmStageFree55(st.stage);throw Error('pattern');}cmStageFree55(o.stage);o.stage=st.stage;o.lease=l;o.pattern=pat;accepted=true;
    }catch(e){}finally{if(!accepted)try{l.release();}catch(e){}}
  }).catch(()=>{}).finally(()=>{o.pending=false;});
  return null;
@@ -502,9 +544,11 @@ function cmTerrainPattern(pi){
    passes plein écran + tracés). Ces trois couches sont statiques : on les garde dans une surface à la taille de l'écran (+ marge),
    recopiée 1:1 au pixel entier ; quand la caméra sort de la marge, la surface défile et seules les bandes découvertes sont redessinées.
    Même code de dessin, mêmes pixels (à un demi-pixel d'écran près en position). Repli immédiat sur le dessin direct au moindre doute. */
-const CM_GROUND53=(()=>{let c=null,g=null,key='',stable=0,ax=0,ay=0,valid=false,off=false,tw=0,th=0,st={blit:0,scroll:0,full:0,direct:0};
+const CM_GROUND53=(()=>{let c=null,g=null,key='',stable=0,ax=0,ay=0,valid=false,off=false,retryAt=0,tw=0,th=0,st={blit:0,scroll:0,full:0,direct:0,failures:0};
   const MCSS=48;
   function release(){if(c)cmRetireSurface(c);c=null;g=null;valid=false;key='';stable=0;}
+  // Une panne de surface ne doit pas désactiver le cache pour le reste de la session.
+  function fail(){release();retryAt=performance.now()+2000;st.failures++;st.direct++;return false;}
   function paint(pat,terr,pi,clipRects,Mp){ // dessine relief + motif + cratères dans la surface, caméra = ancre
     const pcx=cx,px=cam.x,py=cam.y;cam.x=ax;cam.y=ay;cx=g;
     try{g.save();try{g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;
@@ -519,17 +563,36 @@ const CM_GROUND53=(()=>{let c=null,g=null,key='',stable=0,ax=0,ay=0,valid=false,
   /* true = sol (relief, motif, cratères) posé sur l'écran depuis le cache ; false = l'appelant dessine comme avant. */
   function draw(pat,terr,pi){
     if(off||mode!=='run'||!run||!WORLD||!WORLD.craters){if(c)release();return false;}
+    if(performance.now()<retryAt){st.direct++;return false;}
     const T=cx.getTransform();if(T.b!==0||T.c!==0||Math.abs(T.a-DPR)>1e-4||Math.abs(T.d-DPR)>1e-4||!Number.isFinite(T.e+T.f)){st.direct++;return false;}
     const Mp=Math.round(MCSS*DPR),CW=cv.width+2*Mp,CH=cv.height+2*Mp;
     // Le zoom converge sans jamais s'arrêter exactement : stable = à moins de 0,002 px par case de la valeur mémorisée.
     const k=[W,H,DPR,camSY,pi,CW,CH].join('|');
+    // v55 : pendant le zoom d'entrée, le cache est construit UNE fois à la taille finale et affiché agrandi (≤ 15 %).
+    // Avant : sol redessiné entièrement à chaque image pendant ~2 s (≈ 110 ms/image sur le banc). Après convergence : chemin exact inchangé.
+    const TWt=(typeof BTW==='number'?BTW:56)*(window.ZRUN||1.22);
+    if(Math.abs(TW-TWt)>.002&&Math.abs(TW-tw)>.002){
+      const s=TW/TWt;if(!(s>1&&s<=1.15)||window.CM_ZOOMCACHE55===false){st.direct++;return false;}
+      const fresh=()=>!valid||key!==k||Math.abs(tw-TWt)>.002||c.__pat!==pat||c.__terr!==terr||c.__cr!==WORLD.craters||c.__w!==WORLD;
+      const build=()=>{const sTW=TW,sTH=TH;TW=TWt;TH=TWt/2;try{
+          if(!c){c=document.createElement('canvas');const owner=c;const invalidate=()=>{if(c===owner){valid=false;stable=0;}};c.addEventListener('contextlost',invalidate);c.addEventListener('contextrestored',invalidate);}
+          if(c.width!==CW)c.width=CW;if(c.height!==CH)c.height=CH;g=c.getContext('2d');if(!g||!cmSurfaceReady(c))return false;
+          c.__pat=pat;c.__terr=terr;c.__cr=WORLD.craters;c.__w=WORLD;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,CW,CH);ax=cam.x;ay=cam.y;paint(pat,terr,pi,null,Mp);
+          tw=TWt;th=TWt/2;key=k;valid=true;stable=3;st.full++;return true;}finally{TW=sTW;TH=sTH;}};
+      const place=()=>{const ox=((ax-cam.x)-(ay-cam.y))*TW/2*DPR,oy=((ax-cam.x)+(ay-cam.y))*TH/2*DPR;
+        return [T.e+DPR*W/2*(1-s)-Mp*s+ox,T.f+DPR*H*camSY*(1-s)-Mp*s+oy];};
+      try{if(fresh()&&!build())return fail();let [dx,dy]=place();
+        if(dx>T.e-1||dy>T.f-1||dx+CW*s<T.e+cv.width+1||dy+CH*s<T.f+cv.height+1){if(!build())return fail();[dx,dy]=place();}
+        cx.save();try{cx.setTransform(1,0,0,1,0,0);cx.imageSmoothingEnabled=true;cx.drawImage(c,dx,dy,CW*s,CH*s);}finally{cx.restore();}
+      }catch(e){return fail();}
+      st.scaled=(st.scaled||0)+1;return true;}
     if(Math.abs(TW-tw)>.002||Math.abs(TH-th)>.002){tw=TW;th=TH;key='';}
     if(k!==key||c&&(c.__pat!==pat||c.__terr!==terr||c.__cr!==WORLD.craters||c.__w!==WORLD)){key=k;stable=0;valid=false;if(c){c.__pat=pat;c.__terr=terr;c.__cr=WORLD.craters;c.__w=WORLD;}}
     if(!valid){if(++stable<3){st.direct++;return false;} // zoom ou redimensionnement en cours : dessin direct, pas de reconstruction en boucle
-      try{if(!c){c=document.createElement('canvas');}if(c.width!==CW)c.width=CW;if(c.height!==CH)c.height=CH;g=c.getContext('2d');if(!g||!cmSurfaceReady(c)){release();off=true;return false;}
+      try{if(!c){c=document.createElement('canvas');const owner=c;const invalidate=()=>{if(c===owner){valid=false;stable=0;}};c.addEventListener('contextlost',invalidate);c.addEventListener('contextrestored',invalidate);}if(c.width!==CW)c.width=CW;if(c.height!==CH)c.height=CH;g=c.getContext('2d');if(!g||!cmSurfaceReady(c))return fail();
         c.__pat=pat;c.__terr=terr;c.__cr=WORLD.craters;c.__w=WORLD;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,CW,CH);ax=cam.x;ay=cam.y;paint(pat,terr,pi,null,Mp);valid=true;st.full++;}
-      catch(e){release();st.direct++;return false;}}
-    if(!cmSurfaceReady(c)){release();return false;}
+      catch(e){return fail();}}
+    if(!cmSurfaceReady(c))return fail();
     // décalage exact de l'ancre vers la caméra courante, en pixels d'écran entiers
     let sx=Math.round(-((cam.x-ax)-(cam.y-ay))*tw/2*DPR),sy=Math.round(-((cam.x-ax)+(cam.y-ay))*th/2*DPR);
     if(Math.abs(sx)>Mp||Math.abs(sy)>Mp){
@@ -540,10 +603,10 @@ const CM_GROUND53=(()=>{let c=null,g=null,key='',stable=0,ax=0,ay=0,valid=false,
           const R=[];if(sx>0)R.push([0,0,sx,CH]);else if(sx<0)R.push([CW+sx,0,-sx,CH]);if(sy>0)R.push([0,0,CW,sy]);else if(sy<0)R.push([0,CH+sy,CW,-sy]);
           paint(pat,terr,pi,R,Mp);st.scroll++;}
         sx=Math.round(-((cam.x-ax)-(cam.y-ay))*tw/2*DPR);sy=Math.round(-((cam.x-ax)+(cam.y-ay))*th/2*DPR);
-      }catch(e){release();st.direct++;return false;}}
+      }catch(e){return fail();}}
     cx.save();try{cx.setTransform(1,0,0,1,0,0);cx.imageSmoothingEnabled=false;cx.drawImage(c,Math.round(T.e)+sx-Mp,Math.round(T.f)+sy-Mp);}finally{cx.restore();}
     st.blit++;return true;}
-  return Object.freeze({draw,release,configure(on){off=!on;if(off)release();return !off;},info:()=>({on:!off,valid,bytes:c?c.width*c.height*4:0,...st})});})();
+  return Object.freeze({draw(pat,terr,pi){try{return draw(pat,terr,pi);}catch(e){return fail();}},release,configure(on){off=!on;if(off)release();else retryAt=0;return !off;},info:()=>({on:!off,valid,bytes:c?c.width*c.height*4:0,...st})});})();
 window.CM_GROUND53=CM_GROUND53;
 function drawGroundR(t){
   cmSceneImages(pIdx());
@@ -551,12 +614,12 @@ function drawGroundR(t){
   CM_DECOR48.warm(pIdx(),LACS[pIdx()],performance.now(),!document.hidden&&mode==='run'&&!!run&&!run.paused&&!run.done&&GFX.fpsA>=45);
   cmDerivedScope(pIdx());
   const pi=pIdx();let pat;
-  if(CM_COORD&&typeof CM_TERRAIN!=='undefined'&&CM_TERRAIN){pat=cmTerrainPattern(pi);if(!pat){if(pi===0){if(!PAT)PAT=cx.createPattern(IM.ground2,'repeat');pat=PAT;}else return ORIG.drawGround(t);}}
-  else{const gi=grImg(pi);pat=GRP[pi];if(!pat){if(!gi.complete||!gi.naturalWidth){if(pi===0){if(!PAT)PAT=cx.createPattern(IM.ground2,'repeat');pat=PAT;}else return ORIG.drawGround(t);}else pat=GRP[pi]=cx.createPattern(gi,'repeat');}}
+  if(CM_COORD&&typeof CM_TERRAIN!=='undefined'&&CM_TERRAIN){pat=cmTerrainPattern(pi);if(!pat){if(pi===0){if(!PAT)PAT=cmStagePattern55(cx,IM.ground2).pattern;pat=PAT;}else return ORIG.drawGround(t);}}
+  else{const gi=grImg(pi);pat=GRP[pi];if(!pat){if(!gi.complete||!gi.naturalWidth){if(pi===0){if(!PAT)PAT=cmStagePattern55(cx,IM.ground2).pattern;pat=PAT;}else return ORIG.drawGround(t);}else pat=GRP[pi]=cx.createPattern(gi,'repeat');}}
   if(!pat)return ORIG.drawGround(t);
   const terr=terrCanvas(),o=iso(0,0);
   if(!cmConfiguredTerrainPatterns.has(pat)){try{pat.setTransform(new DOMMatrix().scale(6/1024));cmConfiguredTerrainPatterns.add(pat);}catch(e){}}
-  let cached=false;try{cached=CM_GROUND53.draw(pat,terr,pi);}catch(e){cached=false;try{CM_GROUND53.configure(false);}catch(_){}}
+  let cached=false;try{cached=CM_GROUND53.draw(pat,terr,pi);}catch(e){cached=false;try{CM_GROUND53.release();}catch(_){}}
   if(!cached){cx.save();try{cx.transform(TW/2,TH/2,-TW/2,TH/2,o[0],o[1]);cx.imageSmoothingEnabled=true;cx.drawImage(terr,-6,-6,N+12,N+12);
   cx.globalAlpha=.92;cx.fillStyle=pat;cx.fillRect(0,0,N,N);cx.globalAlpha=1;}finally{try{cx.restore();}catch(e){if(terrainOwner){terrainOwner.poison=true;cmTerrainRelease();}throw e;}}}
   window.CM_GROUND_HAS_CRATERS=cached;try{ORIG.drawGround(t,true);}finally{window.CM_GROUND_HAS_CRATERS=false;}
@@ -567,8 +630,15 @@ function drawGroundR(t){
 
 /* ---------- décor fondu dans le sol (pour ne pas le confondre avec les minerais) ---------- */
 const DIMC=Object.create(null),cmDimRetry=new Map();let cmDerivedPlanet=-1;
+// Lot103: a restored derived surface has lost its pixels even when its context is healthy.
+// Weak keys and a shared listener do not retain retired canvases.
+const cmDerivedInvalid103=new WeakSet();
+function cmDerivedInvalidate103(e){cmDerivedInvalid103.add(e.currentTarget);}
+function cmDerivedWatch103(c){c.addEventListener('contextlost',cmDerivedInvalidate103);c.addEventListener('contextrestored',cmDerivedInvalidate103);}
+function cmDerivedReady103(c){return !cmDerivedInvalid103.has(c)&&cmSurfaceReady(c);}
+
 function cmDerivedScope(pi){if(pi===cmDerivedPlanet)return;cmClearDerived(DIMC);cmClearDerived(BTC);cmDimRetry.clear();cmDerivedPlanet=pi;}
-function dimImg(im,key){if(!im||!im.width)return im;const pi=pIdx();cmDerivedScope(pi);const K=key+'|'+pi;if(DIMC[K]){if(cmSurfaceReady(DIMC[K]))return DIMC[K];cmRetireSurface(DIMC[K]);delete DIMC[K];}
+function dimImg(im,key){if(!im||!im.width)return im;const pi=pIdx();cmDerivedScope(pi);const K=key+'|'+pi;if(DIMC[K]){if(cmDerivedReady103(DIMC[K]))return DIMC[K];cmRetireSurface(DIMC[K]);delete DIMC[K];}
   if(performance.now()<(cmDimRetry.get(K)||0))return im;
   const pixels=im.width*im.height;let used=0;for(const k in DIMC)used+=DIMC[k].width*DIMC[k].height;
   if(!Number.isFinite(pixels)||pixels<=0||pixels+used>4*1048576)return im;
@@ -576,7 +646,7 @@ function dimImg(im,key){if(!im||!im.width)return im;const pi=pIdx();cmDerivedSco
   try{g.filter='saturate(.5) brightness(.68) contrast(.85)';}catch(e){}g.drawImage(im,0,0);g.filter='none';
   try{const G=PL().ground;g.globalCompositeOperation='source-atop';g.fillStyle='rgba('+G[0]+','+G[1]+','+G[2]+',.28)';g.fillRect(0,0,c.width,c.height);
     const lg=g.createLinearGradient(0,c.height*.55,0,c.height);lg.addColorStop(0,'rgba('+G[0]+','+G[1]+','+G[2]+',0)');lg.addColorStop(1,'rgba('+(G[0]*.6|0)+','+(G[1]*.6|0)+','+(G[2]*.6|0)+',.55)');g.fillStyle=lg;g.fillRect(0,0,c.width,c.height);}catch(e){}
-  DIMC[K]=c;cmDimRetry.delete(K);return c;}catch(e){if(c)cmRetireSurface(c);if(cmDimRetry.size>=64)cmDimRetry.delete(cmDimRetry.keys().next().value);cmDimRetry.set(K,performance.now()+1000);return im;}}
+  cmDerivedWatch103(c);DIMC[K]=c;cmDimRetry.delete(K);return c;}catch(e){if(c)cmRetireSurface(c);if(cmDimRetry.size>=64)cmDimRetry.delete(cmDimRetry.keys().next().value);cmDimRetry.set(K,performance.now()+1000);return im;}}
 
 /* ---------- rochers de décor réalistes des planètes 6 à 10 (planche C5) ---------- */
 const RKI={};function rkImg(n){if(!RKI[n]){const i=new Image();i.decoding='async';i.src=BASE+n+'.webp';RKI[n]=i;}const i=RKI[n];return i.complete&&i.naturalWidth?i:null;}
@@ -597,10 +667,10 @@ window.cmReleaseOreFX=()=>{FX.length=0;PRINTS.length=0;cmChunkRun=null;cmChunkFl
 function cmChunkSync(){if(mode!=='run'||!run||run.done||!META.set.fx){window.cmReleaseOreFX();return false;}if(cmChunkRun!==run||cmChunkFloor!==run.ores){FX.length=0;PRINTS.length=0;cmChunkRun=run;cmChunkFloor=run.ores;}return true;}
 function chunkBurst(o){if(!cmChunkSync()||run.paused)return;const im=oreSprite(o);if(!CM_ENGINE.image(im))return;const limit=GFX.q>1?160:60,n=GFX.q>1?10:5;if(FX.length+n>limit)FX.splice(0,FX.length+n-limit);for(let i=0;i<n;i++){const sw=im.width*(.18+Math.random()*.16),sh=im.height*(.18+Math.random()*.16);
   FX.push({x:o.x,y:o.y,z:TH*.5,vx:(Math.random()-.5)*3.4,vy:(Math.random()-.5)*3.4,vz:120+Math.random()*170,rot:Math.random()*6,vr:(Math.random()-.5)*14,life:1.1,im,sx:Math.random()*(im.width-sw),sy:Math.random()*(im.height-sh),sw,sh});}}
-function oreFX(o,crit){if(!META.set.fx)return;const n=crit?10:5;
+function oreFX(o,crit,contact=o){if(!META.set.fx)return;const n=crit?10:5;
   for(let i=0;i<n;i++){if(o.type==='cuivre')cmPushPart({x:o.x,y:o.y,z:TH*.5,vx:rnd(-.8,.8),vy:rnd(-.8,.8),vz:rnd(10,30),life:.9,c:'rgba(70,210,180,.6)',r:rnd(3,5),smoke:1});
-    else if(o.type==='rubis')cmPushPart({x:o.x,y:o.y,z:TH*.7,vx:rnd(-2.4,2.4),vy:rnd(-2.4,2.4),vz:rnd(80,200),life:rnd(.3,.6),c:'#ff5a78',r:1,spark:1});
-    else if(o.type==='fer')cmPushPart({x:o.x,y:o.y,z:TH*.7,vx:rnd(-3.6,3.6),vy:rnd(-3.6,3.6),vz:rnd(100,260),life:rnd(.2,.4),c:'#ffe0a0',r:1,spark:1});
+    else if(o.type==='rubis')cmPushPart({x:contact.x,y:contact.y,z:TH*.7,vx:rnd(-2.4,2.4),vy:rnd(-2.4,2.4),vz:rnd(80,200),life:rnd(.3,.6),c:'#ff5a78',r:1,spark:1});
+    else if(o.type==='fer')cmPushPart({x:contact.x,y:contact.y,z:TH*.7,vx:rnd(-3.6,3.6),vy:rnd(-3.6,3.6),vz:rnd(100,260),life:rnd(.2,.4),c:'#ffe0a0',r:1,spark:1});
     else cmPushPart({x:o.x,y:o.y,z:TH*.4,vx:rnd(-.7,.7),vy:rnd(-.7,.7),vz:rnd(8,24),life:.8,c:'rgba(160,150,140,.5)',r:rnd(3,5),smoke:1});}}
 function drawFX(dt){const k=TW/60;
   cmChunkSync();const limit=GFX.q>1?160:60;if(FX.length>limit)FX.splice(0,FX.length-limit);if(!Number.isFinite(dt)||dt<0)dt=0;
@@ -638,13 +708,84 @@ function drawShipR(t){
 /* ---------- décors de chaque planète (images du stagiaire) ---------- */
 const DEC={0:[['cactus','a275_1','a275_3'],['a275_0','a275_2']],1:[['a275_4','a275_6','a275_7'],['a275_5']],2:[['b618_0','b618_1'],[]],3:[['b618_3'],['b618_2']],4:[['b618_4','b618_5'],[]],5:[['b618_7'],['b618_6']],6:[['55b0_0'],['55b0_1']],7:[['55b0_3'],['55b0_2']],8:[['55b0_4'],['55b0_5']],9:[['55b0_6'],['55b0_7']]};
 const DI={};function decImg(n){if(n==='cactus')return IM.cactus;if(!DI[n]){const im=new Image();im.decoding='async';im.src=BASE+'d_'+n+'.webp';DI[n]=im;}return DI[n];}
+// Lot149: one visual amplitude per rendered frame, never a reference to a run.
+let cmDecorMotion149=0,cmDecorBudget150=0;
+// Lot152: five normalized gradient profiles, a maximum of eight small ground halos per rendered frame.
+const cmDecorGlow150={ctx:null,lava:null,crystal:null,storm:null,ice:null,gold:null};
+// Lot152: select at most eight loaded common decorations before depth-ordered drawing.
+// Fixed storage, cleared even on frame failure; no previous world retained.
+const cmDecorSelected152=Array(8).fill(null),cmDecorScores152=new Float64Array(8),cmDecorProjection152=[0,0];
+let cmDecorCount152=0,cmDecorSelecting152=false,cmDecorCut153=Infinity;
+// Fade near the eighth/ninth rank boundary, without keeping any world objects between frames.
+function cmDecorWeight153(o){if(!cmDecorSelecting152)return 1;const j=cmDecorSelected152.indexOf(o);if(j<0)return 0;const a=Math.max(0,Math.min(1,(cmDecorCut153-cmDecorScores152[j])/.012));return a*a*(3-2*a);}
+const cmGlowPlanet152=pi=>pi===1||pi===3||pi===7||pi===8||pi===9;
+function cmDecorFinish152(){cmDecorSelected152.fill(null);cmDecorCount152=0;cmDecorSelecting152=false;cmDecorCut153=Infinity;}
+window.cmFinishDecorSelection152=cmDecorFinish152;
+function cmDecorEarlier152(a,b){return a.x<b.x||(a.x===b.x&&(a.y<b.y||(a.y===b.y&&((a.seed||0)<(b.seed||0)||((a.seed||0)===(b.seed||0)&&(a.h||1)<(b.h||1))))));}
+window.cmSelectDecor152=function(ordered){
+  cmDecorFinish152();const pi=pIdx(),D=DEC[pi];
+  if(!READY||!D||!cmGlowPlanet152(pi)||cmDecorBudget150<=0||cmDecorMotion149<=0||!(W>0&&H>0))return;
+  cmDecorSelecting152=true;
+  for(const entry of ordered){if(entry.kind!==1)continue;const o=entry.o;if(!o||!Number.isFinite(o.x)||!Number.isFinite(o.y))continue;
+    const seed=o.seed||0,r=(seed*9301+49297)%1;if(D[1].length&&r<.14)continue;
+    const n=D[0][Math.floor((seed*7.77%1)*D[0].length)%D[0].length],im=DI[n];
+    if(!CM_ENGINE.image(im))continue;
+    const h=34*(TW/60)*(.75+.5*(o.h||1)),w=h*im.width/im.height,rx=Math.min(w*.8,TW*.65),ry=Math.min(h*.25,TH*.45);
+    cmIsoInto132(cmDecorProjection152,o.x,o.y,0);const x=cmDecorProjection152[0],y=cmDecorProjection152[1];
+    if(!(Number.isFinite(x)&&Number.isFinite(y)&&rx>0&&ry>0&&x+rx>0&&x-rx<W&&y+ry>0&&y-ry<H))continue;
+    const dx=(x-W/2)/W,dy=(y-H/2)/H,score=dx*dx+dy*dy;
+    // Lot154: strictly worse candidates cannot enter the top eight; preserve the ninth score.
+    if(cmDecorCount152===8&&score>cmDecorScores152[7]){cmDecorCut153=Math.min(cmDecorCut153,score);continue;}
+    let j=0;while(j<cmDecorCount152&&(cmDecorScores152[j]<score||(cmDecorScores152[j]===score&&!cmDecorEarlier152(o,cmDecorSelected152[j]))))j++;
+    if(j>=8){cmDecorCut153=Math.min(cmDecorCut153,score);continue;}
+    if(cmDecorCount152<8)cmDecorCount152++;else cmDecorCut153=Math.min(cmDecorCut153,cmDecorScores152[7]);
+    for(let k=cmDecorCount152-1;k>j;k--){cmDecorSelected152[k]=cmDecorSelected152[k-1];cmDecorScores152[k]=cmDecorScores152[k-1];}
+    cmDecorSelected152[j]=o;cmDecorScores152[j]=score;
+  }
+};
+function cmClearDecorGlow150(){cmDecorGlow150.ctx=null;cmDecorGlow150.lava=cmDecorGlow150.crystal=cmDecorGlow150.storm=cmDecorGlow150.ice=cmDecorGlow150.gold=null;}
+function cmDrawDecorGlow150(pi,q,w,h,t,seed,weight=1){
+  if(!(weight>0))return;
+  if(cmDecorBudget150<=0||cmDecorMotion149<=0||!cmGlowPlanet152(pi)||!Number.isFinite(t)||!Number.isFinite(w)||w<=0||!Number.isFinite(h)||h<=0||!Number.isFinite(q[0])||!Number.isFinite(q[1]))return;
+  const rx=Math.min(w*.8,TW*.65),ry=Math.min(h*.25,TH*.45);
+  if(!(rx>0&&ry>0)||q[0]+rx<0||q[0]-rx>W||q[1]+ry<0||q[1]-ry>H)return;
+  // Smooth attenuation at viewport edges; no global flash, no additional RNG.
+  const e=Math.max(0,Math.min(1,(q[0]+rx)/(2*rx),(W-q[0]+rx)/(2*rx),(q[1]+ry)/(2*ry),(H-q[1]+ry)/(2*ry)));
+  if(e<=0)return;
+  const edge=e*e*(3-2*e);
+  const pulse=.5+.5*Math.sin(t*(pi===3?1.4:pi===7?.9:pi===8?.65:pi===1?.55:.75)+(Number.isFinite(seed)?seed:0)*12);
+  const key=pi===3?'lava':pi===7?'crystal':pi===8?'storm':pi===1?'ice':'gold';
+  if(cmDecorGlow150.ctx!==cx){cmClearDecorGlow150();cmDecorGlow150.ctx=cx;}
+  let g=cmDecorGlow150[key];
+  if(!g){g=cx.createRadialGradient(0,0,0,0,0,1);const rgb=pi===3?'255,112,35':pi===7?'180,150,255':pi===8?'105,180,255':pi===1?'150,220,255':'255,210,100';g.addColorStop(0,'rgba('+rgb+',.24)');g.addColorStop(1,'rgba('+rgb+',0)');cmDecorGlow150[key]=g;}
+  cmDecorBudget150--;
+  cx.save();try{cx.translate(q[0],q[1]);cx.scale(rx,ry);cx.globalAlpha*=weight*cmDecorMotion149*edge*(pi===8?.42+.28*pulse:pi===1||pi===9?.35+.30*pulse:.35+.65*pulse);cx.fillStyle=g;cx.fillRect(-1,-1,2,2);}finally{cx.restore();}
+}
+window.cmResetDecorMotion149=function(){cmDecorFinish152();cmDecorMotion149=0;cmDecorBudget150=0;};
+window.cmStepDecorMotion149=function(dt){
+  cmDecorFinish152();const pi=pIdx(),fps=GFX.fpsA;cmDecorBudget150=0;
+  if(mode!=='run'||!run||run.done||run.paused||document.hidden||META.set.fx===false||window.RMOT||GFX.q<=1||!Number.isFinite(fps)||fps<=38||(pi<1||pi>9)){cmDecorMotion149=0;return;}
+  if(!Number.isFinite(dt)||dt<=0)return;
+  const x=Math.max(0,Math.min(1,(fps-45)/7)),target=x*x*(3-2*x);
+  const step=Math.min(dt,.05)*(target>cmDecorMotion149?3:5);
+  cmDecorMotion149+=Math.max(-step,Math.min(step,target-cmDecorMotion149));
+  if(cmGlowPlanet152(pi))cmDecorBudget150=8;
+};
 function drawDecorR(o,t){const pi=pIdx(),D=DEC[pi];if(!D)return false;
   const r=((o.seed||0)*9301+49297)%1,rare=D[1].length&&r<.14,list=rare?D[1]:D[0],n=list[Math.floor(((o.seed||0)*7.77%1)*list.length)%list.length];
   if(n==='cactus')return drawCactusR(o,t)!==false;
   const im=decImg(n);if(!CM_ENGINE.image(im))return false;
   const q=iso(o.x,o.y),k=TW/60,h=(rare?62:34)*k*(.75+.5*(o.h||1)),w=h*im.width/im.height;
   cmShadow(q[0],q[1],1,w*.5,w*.17,.42);
-  cx.save();try{if((o.seed||0)*13%1<.5){cx.translate(q[0],0);cx.scale(-1,1);cx.translate(-q[0],0);}cx.drawImage(dimImg(im,n),q[0]-w/2,q[1]-h*.94,w,h);}finally{cx.restore();}return true;}
+  if(!rare)cmDrawDecorGlow150(pi,q,w,h,t,o.seed,cmDecorWeight153(o));
+  cx.save();try{if((o.seed||0)*13%1<.5){cx.translate(q[0],0);cx.scale(-1,1);cx.translate(-q[0],0);}
+    // Lot148: subtle, ground-anchored sway on common organic scenery only.
+    // No new textures, particles, timers, or simulation RNG calls.
+    if(!rare&&cmDecorMotion149>0&&Number.isFinite(t)){
+      const amp=pi===2?.025:pi===4?.035:pi===5?.018:pi===6?.045:0;
+      if(amp){const anchor=q[1]+h*.06,sw=amp*cmDecorMotion149*Math.sin(t*1.5+(o.seed||0)*10);cx.translate(0,anchor);cx.transform(1,0,sw,1,0,0);cx.translate(0,-anchor);}
+    }
+    cx.drawImage(dimImg(im,n),q[0]-w/2,q[1]-h*.94,w,h);}finally{cx.restore();}return true;}
 
 /* ---------- créatures réalistes (10 planètes) ---------- */
 const MFY={m5_4:.86,m6_4:.9,m9_4:.78};
@@ -708,10 +849,10 @@ function drawWreckR(w,t){const im=poiImg('capsule');if(!CM_ENGINE.image(im))retu
   return true;}
 /* Cœur de planète : une seule image, teintée selon la planète (préparée une fois) */
 const BHUE=[[-8,1.05],[175,.9],[245,1.1],[0,1.1],[255,.55],[150,1],[85,1],[190,1],[215,1],[25,1.15]],BTC=Object.create(null);
-function bossImg(){const im=poiImg('coeur');if(!CM_ENGINE.image(im))return null;const p=pIdx(),key=p;cmDerivedScope(p);if(BTC[key]){if(cmSurfaceReady(BTC[key]))return BTC[key];cmRetireSurface(BTC[key]);delete BTC[key];}
+function bossImg(){const im=poiImg('coeur');if(!CM_ENGINE.image(im))return null;const p=pIdx(),key=p;cmDerivedScope(p);if(BTC[key]){if(cmDerivedReady103(BTC[key]))return BTC[key];cmRetireSurface(BTC[key]);delete BTC[key];}
   const pixels=im.width*im.height;if(!Number.isFinite(pixels)||pixels<=0||pixels>2*1048576||im.width>4096||im.height>4096)return im;
   let c=null;try{c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d'),H=BHUE[p]||[0,1];if(!g||g.isContextLost?.())throw Error('boss context unavailable');
-  try{g.filter='hue-rotate('+H[0]+'deg) saturate('+H[1]+')';}catch(e){}g.drawImage(im,0,0);BTC[key]=c;return c;}catch(e){cmRetireSurface(c);return im;}}
+  try{g.filter='hue-rotate('+H[0]+'deg) saturate('+H[1]+')';}catch(e){}g.drawImage(im,0,0);cmDerivedWatch103(c);BTC[key]=c;return c;}catch(e){cmRetireSurface(c);return im;}}
 function drawBossR(o,t){const im=bossImg();if(!CM_ENGINE.image(im))return false;const T=ORES[o.type],s=iso(o.x,o.y),k=TW/60,sh=o.shake>0?Math.sin(t*80)*o.shake*5:0;
   const sc=(o.sc===undefined?1:o.sc)*T.sz*2.3,r=TW*.36*sc,w=r*2.5,h=w*im.height/im.width,X=s[0]+sh,Y=s[1],pul=.5+.5*Math.sin(t*3);
   {const gg=cx.createRadialGradient(X,Y-h*.45,2,X,Y-h*.45,r*2.2);gg.addColorStop(0,'rgba(255,60,60,'+(.22+.2*pul+(run&&run.tele?.25:0))+')');gg.addColorStop(1,'rgba(255,60,60,0)');cx.fillStyle=gg;cx.beginPath();cx.arc(X,Y-h*.45,r*2.2,0,7);cx.fill();}
@@ -917,8 +1058,8 @@ function hook(){
   window.drawRock=function(o){if(READY){try{if(kepra()){if(drawRockR(o))return;}else if(drawRockC5(o))return;}catch(e){}}return ORIG.drawRock.apply(this,arguments);};
   window.drawPlant=function(o,t){if(READY){try{if(drawDecorR(o,t))return;}catch(e){console.error(e);}}return ORIG.drawPlant.apply(this,arguments);};
   window.drawLumiS=function(x,y,k,t){if(READY){try{return drawLumiR(x,y,k,t);}catch(e){console.error(e);}}return ORIG.drawLumiS.apply(this,arguments);};
-  window.hitOre=function(o,dmg,src){const alive=o&&!o.dead,fl=floats.length;const r=ORIG.hitOre.apply(this,arguments);if(r===false)return r;
-    if(alive&&READY)try{const crit=floats.slice(fl).some(f=>f.txt==='CRITIQUE !');if(FAM[o.type])oreFX(o,crit);if(crit){shake=Math.max(shake,5);if(typeof vib==='function')vib(18);}else if(typeof vib==='function'&&src==='pioche')vib(6);}catch(e){}
+  window.hitOre=function(o,dmg,src,contactAim=null){const alive=o&&!o.dead,fl=floats.length;const r=ORIG.hitOre.apply(this,arguments);if(r===false)return r;
+    if(alive&&READY)try{const crit=floats.slice(fl).some(f=>f.txt==='CRITIQUE !');if(FAM[o.type])oreFX(o,crit,cmOreContact144(o,src,contactAim));if(crit){shake=Math.max(shake,5);if(typeof vib==='function')vib(18);}else if(typeof vib==='function'&&src==='pioche')vib(6);}catch(e){}
     return r;};
   window.breakOre=function(o,src){const was=o&&!o.dead;const r=ORIG.breakOre.apply(this,arguments);
     if(was&&o.dead&&READY&&FAM[o.type]&&META.set.fx)try{chunkBurst(o);shake=Math.max(shake,3);if(typeof vib==='function')vib(14);}catch(e){}return r;};
@@ -953,9 +1094,12 @@ hookSphere();
     if(now>=cmFxWarmAt&&cmFxWarmIdx<cmFxWarmNames.length){cmFxWarmAt=now+150;if(!low()&&FXL.length<2){while(cmFxWarmIdx<cmFxWarmNames.length){const n=cmFxWarmNames[cmFxWarmIdx++];if(!FXI[n]){fimg(n);break;}}}}
     if(now>=cmFxAmbAt){cmFxAmbAt=now+2600;if(!low()){let n=0;for(const f of FXL)if(f.n.startsWith('amb'))n++;if(n<2){const a=Math.random()*6.28,d=2+Math.random()*3;window.fxSpawn('amb',player.x+Math.cos(a)*d,player.y+Math.sin(a)*d);}}}
   }
+  // Lot135: explicit session teardown, independent of the next render. Keep reusable image cache.
+  function cmFxReleaseRun135(){FXL.length=0;cmFxRun=null;cmFxFloor=null;cmFxServiceReset();}
+  window.cmReleaseFxRun135=cmFxReleaseRun135;
   function cmFxSync(){
     const active=typeof mode!=='undefined'&&mode==='run'&&typeof run!=='undefined'&&run&&!run.done&&!(META&&META.set&&META.set.fx===false);
-    if(!active){FXL.length=0;cmFxRun=null;cmFxFloor=null;cmFxServiceReset();return false;}
+    if(!active){cmFxReleaseRun135();return false;}
     const P=pn();
     if(cmFxRun!==run||cmFxPlanet!==P||cmFxFloor!==run.deep){FXL.length=0;cmFxRun=run;cmFxFloor=run.deep;cmFxServiceReset();cmFxWarmNames=[P+'_fracture',P+'_impact',P+'_combat',P+'_energie','amb'+(1+Math.max(0,PN.indexOf(P))),'fumee'];}
     if(cmFxPlanet!==P){cmFxPlanet=P;const amb='amb'+(1+PN.indexOf(P));for(const n in FXI)if(n!=='fumee'&&n!==amb&&!n.startsWith(P+'_')){const im=FXI[n];delete FXI[n];cmDropSceneImage(im);}}

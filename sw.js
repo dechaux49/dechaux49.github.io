@@ -4,7 +4,7 @@
 //       seuls les anciens caches du jeu sont supprimés ; l'origine est comparée exactement ; les écritures de cache sont attendues.
 // v52c (DRT47) : les scripts précachés sont EXACTEMENT ceux que la page référence (adresses estampillées ?v=empreinte au build),
 //       donc une page nouvelle ne tourne jamais avec un ancien script : une adresse nouvelle est absente du cache et vient du réseau.
-const CACHE='mineur-v54-d5e67d33';
+const CACHE='mineur-v56-1e2835cd';
 const CORE=['./','./manifest.json','./icon-192.png','./icon-512.png','./icon-maskable-512.png',
   './i18n/en.js','./i18n/es.js','./i18n/de.js','./i18n/pt.js','./i18n/id.js','./i18n/ja.js','./i18n/hi.js','./i18n/ur.js'];
 const SCRIPTS_FALLBACK=['./agm-chatgpt.js','./real/realiste.js','./cinematiques/cinematiques-hd.js'];
