@@ -513,8 +513,12 @@ function cmStagePattern55(ctx,img){
  }catch(e){try{return {pattern:ctx.createPattern(img,'repeat'),stage:null};}catch(_){return {pattern:null,stage:null};}}
 }
 // NO GO v55 : sur le banc, le motif intermédiaire supprime la bascule mais triple le temps d'image (114 ms contre 30) et casse le cache sol. Laboratoire seulement (CM_STAGE55=true), mesure téléphone requise.
-function cmStageOn55(){try{return window.CM_STAGE55===true||(typeof META!=='undefined'&&!!META.set&&META.set.stage55===true);}catch(e){return false;}}
+/* v57 : mesuré sur téléphone (Galaxy S24 FE, 1/12) : 60 i/s en pleine qualité avec le motif intermédiaire, contre 6–15 i/s sans → activé par défaut ; META.set.stage57===false le coupe (réglage), CM_STAGE55===false aussi (labo). */function cmStageOn55(){try{if(window.CM_STAGE55===false)return false;if(window.CM_STAGE55===true)return true;return !(typeof META!=='undefined'&&!!META.set&&META.set.stage57===false);}catch(e){return true;}}
 window.cmStageReset55=function(){PAT=null;try{cmTerrainRelease();}catch(e){}};
+/* v57 : après un passage en arrière-plan, Android peut retirer les ressources de la carte graphique ; sur téléphone (vidéo du 1/12, 12 h 49),
+   le jeu revenait lent alors que le sol passait par la puce graphique. On reconstruit tous les motifs et surfaces dérivés à neuf. */
+window.CM_REBUILD57={n:0};
+window.cmGpuRebuild57=function(){CM_REBUILD57.n++;PAT=null;try{for(const k of Object.keys(GRP))delete GRP[k];}catch(e){}try{cmTerrainRelease();}catch(e){}try{if(window.CM_GROUND53)CM_GROUND53.release();}catch(e){}};
 function cmStageFree55(c){try{if(c){c.width=0;c.height=0;}}catch(e){}}
 function cmTerrainPattern(pi){
  if(!CM_COORD||!CM_TERRAIN)return null;
@@ -615,7 +619,7 @@ function drawGroundR(t){
   cmDerivedScope(pIdx());
   const pi=pIdx();let pat;
   if(CM_COORD&&typeof CM_TERRAIN!=='undefined'&&CM_TERRAIN){pat=cmTerrainPattern(pi);if(!pat){if(pi===0){if(!PAT)PAT=cmStagePattern55(cx,IM.ground2).pattern;pat=PAT;}else return ORIG.drawGround(t);}}
-  else{const gi=grImg(pi);pat=GRP[pi];if(!pat){if(!gi.complete||!gi.naturalWidth){if(pi===0){if(!PAT)PAT=cmStagePattern55(cx,IM.ground2).pattern;pat=PAT;}else return ORIG.drawGround(t);}else pat=GRP[pi]=cx.createPattern(gi,'repeat');}}
+  else{const gi=grImg(pi);pat=GRP[pi];if(!pat){if(!gi.complete||!gi.naturalWidth){if(pi===0){if(!PAT)PAT=cmStagePattern55(cx,IM.ground2).pattern;pat=PAT;}else return ORIG.drawGround(t);}else pat=GRP[pi]=cmStagePattern55(cx,gi).pattern;}}
   if(!pat)return ORIG.drawGround(t);
   const terr=terrCanvas(),o=iso(0,0);
   if(!cmConfiguredTerrainPatterns.has(pat)){try{pat.setTransform(new DOMMatrix().scale(6/1024));cmConfiguredTerrainPatterns.add(pat);}catch(e){}}
@@ -875,6 +879,7 @@ const CM_DECOR48=(()=>{
  function configure(v){release();blocked=false;enabled=v===true;return enabled;}
  function layout(images){
   if(!images||images.length!==8)return null;
+  for(let i=0;i<8;i++){if(!images[i])return null;}
   const w=images[0].naturalWidth,h=images[0].naturalHeight;
   if(!Number.isInteger(w)||!Number.isInteger(h)||w<=0||h<=0||!images.every(i=>i.complete&&i.naturalWidth===w&&i.naturalHeight===h&&i.width===w&&i.height===h))return null;
   const cw=w+2*PAD,ch=h+2*PAD;let best=null;
@@ -897,7 +902,7 @@ const CM_DECOR48=(()=>{
    }catch(e){if(canvas)cmRetireSurface(canvas);fail();}return;}
   if(page.count===8||now<next)return;
   const {plan,g,count}=page,im=images[count],{x,y,w,h}=plan.rects[count];
-  if(!im.complete||im.naturalWidth!==w||im.naturalHeight!==h||im.width!==w||im.height!==h){fail();return;}
+  if(!im||!im.complete||im.naturalWidth!==w||im.naturalHeight!==h||im.width!==w||im.height!==h){fail();return;}
   try{g.drawImage(im,x,y); // exact-size copy; extend edges to avoid sampling adjacent frames
    g.drawImage(im,0,0,1,h,x-PAD,y,PAD,h);g.drawImage(im,w-1,0,1,h,x+w,y,PAD,h);
    g.drawImage(im,0,0,w,1,x,y-PAD,w,PAD);g.drawImage(im,0,h-1,w,1,x,y+h,w,PAD);
