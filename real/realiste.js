@@ -221,11 +221,11 @@ const HF={"ref": 280, "A20": [102.0, 296, 0.87], "A21": [124.0, 293, 0.87], "A22
 const HFN=Object.keys(HF).filter(k=>k!=='ref');
 const cmHeroGroups={common:{names:HFN.filter(n=>/^[PF]\d+$/.test(n))},modern:{names:HFN.filter(n=>n.includes('_'))},legacy:{names:HFN.filter(n=>/^[ABWID]\d+$/.test(n))}};
 // Lot33: bound outstanding hero image requests. No new timer or image owner.
-const CM_HERO_INFLIGHT_MAX=6;let cmHeroInflight=0,cmHeroPumping=false,cmHeroPreferred=cmHeroGroups.modern;
+const CM_HERO_INFLIGHT_MAX=6;let cmHeroInflight=0,cmHeroPumping=false,cmHeroPreferred=cmHeroGroups.modern,cmHeroOnlineP6=0;
 function cmHeroLoad(g,n){
-  let i=null,done=false;cmHeroInflight++;
+  let i=null,done=false;const onlineAtStart=cmHeroOnlineP6;cmHeroInflight++;
   const settle=ok=>{if(done)return;done=true;if(i)i.onload=i.onerror=null;cmHeroInflight--;
-    if(ok)g.left--;else g.failed.add(n);cmHeroPump();};
+    if(ok)g.left--;else if(onlineAtStart!==cmHeroOnlineP6)g.retry.push(n);else g.failed.add(n);cmHeroPump();};
   try{const key='h_'+n,old=IM[key];i=new Image();i.decoding='async';IM[key]=i;
     if(old instanceof HTMLImageElement)cmDropSceneImage(old);
     i.onload=()=>settle(true);i.onerror=()=>settle(false);i.src=BASE+key+'.webp';
@@ -235,7 +235,7 @@ function cmHeroPump(){
   if(cmHeroPumping)return;cmHeroPumping=true;
   try{while(cmHeroInflight<CM_HERO_INFLIGHT_MAX){
     const other=cmHeroPreferred===cmHeroGroups.modern?cmHeroGroups.legacy:cmHeroGroups.modern;
-    let g=null;for(const candidate of [cmHeroGroups.common,cmHeroPreferred,other])if(candidate.started&&(candidate.retry.length||candidate.next<candidate.names.length)){g=candidate;break;}
+    let g=cmHeroGroups.common;if(!(g.started&&(g.retry.length||g.next<g.names.length))){g=cmHeroPreferred;if(!(g.started&&(g.retry.length||g.next<g.names.length))){g=other;if(!(g.started&&(g.retry.length||g.next<g.names.length)))g=null;}}
     if(!g)break;const n=g.retry.length?g.retry.shift():g.names[g.next++];cmHeroLoad(g,n);
   }}finally{cmHeroPumping=false;}
 }
@@ -244,7 +244,7 @@ function cmHeroWarm(g){
   return g.left===0&&g.failed.size===0;
 }
 // Failed frames may be absent from the offline cache. Retry only failed requests after reconnect.
-window.addEventListener('online',()=>{for(const g of Object.values(cmHeroGroups)){
+window.addEventListener('online',()=>{cmHeroOnlineP6++;for(const g of Object.values(cmHeroGroups)){
   if(!g.started||!g.failed.size)continue;
   for(const n of g.failed)g.retry.push(n);g.failed.clear();
 }cmHeroPump();});
@@ -276,6 +276,10 @@ const HTOOL={"A20": [22, 65, 0.22], "A21": [28, 75, 0.16], "A22": [221, 185, -2.
 function toolImg(id){if(!TOOLI[id]){const i=new Image();i.decoding='async';i.src=BASE+'tool_'+id+'.webp';TOOLI[id]=i;}const i=TOOLI[id];return i.complete&&i.naturalWidth?i:null;}
 function erasedImg(n){const k='h_'+n+'_e';if(!IM[k]){const i=new Image();i.decoding='async';i.src=BASE+k+'.webp';IM[k]=i;}const i=IM[k];return i.complete&&i.naturalWidth?k:null;}
 function cmHeroDelta58(a,st,isPl,fallback){if(!isPl||!Number.isFinite(a.travel58))return fallback;const d=Number.isFinite(st.travel58)?Math.max(0,a.travel58-st.travel58):0;st.travel58=a.travel58;return d;}
+// CORE walking selector: reuse V57's canonical sprite sequences, no duplicate tables.
+function cmCoreWalkFrame(dir,phase){const seq=HDIRP[DIRN[dir]][0];return seq[Math.floor(phase*seq.length/(2*Math.PI))%seq.length];}
+// CORE mining frame contract; V57 retains target resolution and heading.
+function cmCoreMineFrame(prefix,phase){return prefix+'_'+String(Math.min(14,Math.floor(phase*15))).padStart(2,'0');}
 function drawHeroF(a,t,skinId,scale){
   const k=scale||TW/60,targetH=(scale?52:62)*k*1.08,u=targetH/HF.ref;
   const s0=a.sx!==undefined?[a.sx,a.sy]:iso(a.x,a.y);
@@ -300,9 +304,10 @@ function drawHeroF(a,t,skinId,scale){
       if(Number.isFinite(dx)&&Number.isFinite(dy)&&(dx!==0||dy!==0))st.dir=cmWalkDirection(dx,dy);
     }
   }
-  if(swingP>=0&&!ranged){if(NP){const md=mineDir(a,isPl);n=md[0]+'_'+String(Math.min(14,Math.floor(swingP*15))).padStart(2,'0');faceO=md[1];}else n=hfMine(swingP);}
+  if(swingP>=0&&!ranged){if(NP){const md=mineDir(a,isPl);n=cmCoreMineFrame(md[0],swingP);faceO=md[1];}else n=hfMine(swingP);}
+  else if(moving&&!jet&&NP&&!window.WALK_OLD&&Number.isFinite(st.walkPh)&&st.walkPh>=0&&Number.isInteger(st.dir||0)&&(st.dir||0)>=0&&(st.dir||0)<8){n=cmCoreWalkFrame(st.dir||0,st.walkPh);faceO=HDIRP[DIRN[st.dir||0]][1];}
   else if(moving&&!jet){const nd=!window.WALK_OLD?((NP?HDIRP:HDIR)[DIRN[st.dir||0]]||(st.dir===1||st.dir===3?HDIR.S:null)):null;if(nd){const seq=nd[0];n=seq[Math.floor(st.walkPh*seq.length/(2*Math.PI))%seq.length];faceO=nd[1];}else{const seq=st.up?HF_BACK:HF_WALK;n=seq[Math.floor(st.walkPh*seq.length/(2*Math.PI))%seq.length];}}
-  else if(ready){if(NP){const md=mineDir(a,isPl);n=md[0]+'_00';faceO=md[1];}else n='A25';}
+  else if(ready){if(NP){const md=mineDir(a,isPl);n=cmCoreMineFrame(md[0],0);faceO=md[1];}else n='A25';}
   // Lot62: use existing directional poses for jetpack hover, not a walk cycle in the air.
   else if(jet&&isPl&&!window.WALK_OLD&&Number.isInteger(st.dir)&&st.dir>=0&&st.dir<8&&(NP||tid0!=='pioche')){const nd=(NP?HDIRP:HDIR)[DIRN[st.dir]]||HDIR.S;n=nd[0][0];faceO=!NP&&(st.dir===3||st.dir===5)?-1:nd[1];}
   // Lot140: on foot, keep the last valid heading when stopping. The directional
@@ -335,8 +340,8 @@ function blitYaw(st,yaw,cyl,R,AL){const OC=st.OC,K=st.R,ay=Math.abs(yaw),D=(Math
   const parts=fade>=.5?[[1,1]].concat(fade<1?[[-1,1-fade]]:[]):[[-1,1]].concat(fade>0?[[1,fade]]:[]);
   for(const [dir,al] of parts){cx.save();try{cx.globalAlpha*=al*AL;cx.scale(dir,1);
     if(Math.abs(D)<.003)cx.drawImage(OC,-OX,-OY,OW,OH);
-    else{const step=6,N=OW/step;const map=v=>{if(v>=-1&&v<=1){const th=Math.asin(v)+D;return th<-Math.PI/2?null:R*Math.sin(th);}return R*v*Math.cos(D);};
-      for(let i=0;i<N;i++){const xa=-OX+i*step,xb=xa+step,pa=map((xa-cyl)/R),pb=map((xb-cyl)/R);if(pa===null||pb===null||pb<=pa)continue;
+    else{const step=6,N=OW/step,cosD=Math.cos(D);const map=v=>{if(v>=-1&&v<=1){const th=Math.asin(v)+D;return th<-Math.PI/2?null:R*Math.sin(th);}return R*v*cosD;};
+      let pb=map((-OX-cyl)/R);for(let i=0;i<N;i++){const xa=-OX+i*step,xb=xa+step,pa=pb;pb=map((xb-cyl)/R);if(pa===null||pb===null||pb<=pa)continue;
         cx.drawImage(OC,i*step*K,0,step*K,OH*K,cyl+pa,-OY,pb-pa+.8,OH);}}
     }finally{cx.restore();}}}
 
@@ -424,7 +429,7 @@ function drawOreR(o,t,im){
   let src=im,sw=im.width,sh=im.height;
   if(stage>0){const cw=Math.ceil(w*(typeof DPR!=='undefined'?DPR:1)),ch=Math.ceil(h*(typeof DPR!=='undefined'?DPR:1));if(CM_ENGINE.scratch(cw,ch)&&cmResize(cw,ch)){ocg.globalCompositeOperation='source-over';ocg.clearRect(0,0,cw,ch);ocg.drawImage(im,0,0,cw,ch);ocg.globalCompositeOperation='source-atop';
     const paths=cmOrePaths(o,cw,ch,stage),cr=paths?null:cracks(o),lw=Math.max(1.2,cw/60);ocg.lineCap='round';ocg.lineJoin='round';
-    const highlight=TT.glow>.3?'rgba('+h2r(TT.c2)+',.8)':o.type==='cuivre'?'rgba(120,255,220,.6)':'rgba(255,230,190,.45)';
+    const highlight=TT.glow>.3?(col.highlightP3===undefined?(col.highlightP3='rgba('+h2r(TT.c2)+',.8)'):col.highlightP3):o.type==='cuivre'?'rgba(120,255,220,.6)':'rgba(255,230,190,.45)';
     for(let i=0;i<stage;i++){ocg.strokeStyle='rgba(15,8,5,.85)';ocg.lineWidth=lw*1.6;
       if(paths)ocg.stroke(paths.dark[i]);else{const p=cr[i];ocg.beginPath();p.forEach((q,j)=>j?ocg.lineTo(q[0]*cw,q[1]*ch):ocg.moveTo(q[0]*cw,q[1]*ch));ocg.stroke();}
       ocg.strokeStyle=highlight;ocg.lineWidth=lw*.6;
@@ -492,13 +497,20 @@ function drawLumiR(x,y,k,t){
 let PAT=null;
 // Transform belongs to the terrain pattern; weak keys do not retain retired patterns.
 const cmConfiguredTerrainPatterns=new WeakSet();
-const GRI={},GRP={};function pIdx(){try{return S.planet;}catch(e){return 0;}}
+const GRI={},GRP={};
+// P4: fallback records own their staging canvases, not the original texture.
+function cmFallbackDrop55(o){if(o){o.pattern=null;cmStageFree55(o.stage);o.stage=null;}}
+function cmFallbackRelease55(keep=-1){if(keep!==0){const old=PAT;PAT=null;cmFallbackDrop55(old);}for(const k in GRP){if(Number(k)!==keep){const old=GRP[k];delete GRP[k];cmFallbackDrop55(old);}}}
+function cmFallbackPattern55(ctx,img,pi=null){let o=pi===null?PAT:GRP[pi];if(o&&o.ctx!==ctx){try{CM_GROUND53.release();}catch(_){}cmFallbackDrop55(o);if(pi===null)PAT=null;else delete GRP[pi];o=null;}
+ if(!o||o.img!==img){if(img&&typeof img.complete==='boolean'&&(!img.complete||!img.naturalWidth))return o?o.pattern:null;const s=cmStagePattern55(ctx,img);if(!s.pattern){cmStageFree55(s.stage);return o?o.pattern:null;}if(o){try{CM_GROUND53.release();}catch(_){}cmFallbackDrop55(o);}o={ctx,img,pattern:s.pattern,stage:s.stage};if(pi===null)PAT=o;else GRP[pi]=o;}return o.pattern;}
+function pIdx(){try{return S.planet;}catch(e){return 0;}}
 function grImg(i){if(!GRI[i]){const im=new Image();im.decoding='async';im.src=BASE+'gr'+i+'.webp';GRI[i]=im;}return GRI[i];}
 /* Un propriétaire actif du motif, pas de deuxième cache. Le registre AGM porte les baux. */
 let terrainOwner=null;
 function cmTerrainRelease(trim=false){
  const o=terrainOwner;terrainOwner=null;
  try{CM_GROUND53.release();}catch(e){}
+ cmFallbackRelease55();
  if(o){o.pattern=null;o.lease=null;cmStageFree55(o.stage);o.stage=null;o.port.close();}
  if(trim&&CM_COORD)CM_COORD.agm.trimIdleTerrain(10);
 }
@@ -507,18 +519,20 @@ window.cmTerrainRelease=cmTerrainRelease;
 // (histogramme Blink.Canvas.GPUFallbackToCPU, cas « grand motif »). Mesuré sur le vrai paquet : une bascule par image.
 // Le motif passe donc par un canevas intermédiaire, qui reste sur la carte graphique. Une seule surface à la fois.
 function cmStagePattern55(ctx,img){
- try{const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;if(!cmStageOn55()||!(w>0&&h>0)||w*h>4194304)return {pattern:ctx.createPattern(img,'repeat'),stage:null};
-  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{alpha:true});if(!g)throw 0;g.drawImage(img,0,0);
-  const pat=ctx.createPattern(c,'repeat');if(!pat)throw 0;return {pattern:pat,stage:c};
- }catch(e){try{return {pattern:ctx.createPattern(img,'repeat'),stage:null};}catch(_){return {pattern:null,stage:null};}}
+ let c=null;
+ // P4 revision: a lost context can return a blank pattern without throwing.
+ try{if(ctx.isContextLost?.())return {pattern:null,stage:null};const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;if(!cmStageOn55()||!(w>0&&h>0)||w*h>4194304){const pattern=ctx.createPattern(img,'repeat');return {pattern:ctx.isContextLost?.()?null:pattern,stage:null};}
+  c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{alpha:true});if(!g||g.isContextLost?.())throw 0;g.drawImage(img,0,0);
+  if(g.isContextLost?.()||ctx.isContextLost?.())throw 0;const pat=ctx.createPattern(c,'repeat');if(!pat||g.isContextLost?.()||ctx.isContextLost?.())throw 0;return {pattern:pat,stage:c};
+ }catch(e){cmStageFree55(c);try{if(ctx.isContextLost?.())return {pattern:null,stage:null};const pattern=ctx.createPattern(img,'repeat');return {pattern:ctx.isContextLost?.()?null:pattern,stage:null};}catch(_){return {pattern:null,stage:null};}}
 }
 // NO GO v55 : sur le banc, le motif intermédiaire supprime la bascule mais triple le temps d'image (114 ms contre 30) et casse le cache sol. Laboratoire seulement (CM_STAGE55=true), mesure téléphone requise.
 /* v57 : mesuré sur téléphone (Galaxy S24 FE, 1/12) : 60 i/s en pleine qualité avec le motif intermédiaire, contre 6–15 i/s sans → activé par défaut ; META.set.stage57===false le coupe (réglage), CM_STAGE55===false aussi (labo). */function cmStageOn55(){try{if(window.CM_STAGE55===false)return false;if(window.CM_STAGE55===true)return true;return !(typeof META!=='undefined'&&!!META.set&&META.set.stage57===false);}catch(e){return true;}}
-window.cmStageReset55=function(){PAT=null;try{cmTerrainRelease();}catch(e){}};
+window.cmStageReset55=function(){try{cmTerrainRelease();}catch(e){}};
 /* v57 : après un passage en arrière-plan, Android peut retirer les ressources de la carte graphique ; sur téléphone (vidéo du 1/12, 12 h 49),
    le jeu revenait lent alors que le sol passait par la puce graphique. On reconstruit tous les motifs et surfaces dérivés à neuf. */
 window.CM_REBUILD57={n:0};
-window.cmGpuRebuild57=function(){CM_REBUILD57.n++;PAT=null;try{for(const k of Object.keys(GRP))delete GRP[k];}catch(e){}try{cmTerrainRelease();}catch(e){}try{if(window.CM_GROUND53)CM_GROUND53.release();}catch(e){}};
+window.cmGpuRebuild57=function(){CM_REBUILD57.n++;try{cmTerrainRelease();}catch(e){}try{if(window.CM_GROUND53)CM_GROUND53.release();}catch(e){}};
 function cmStageFree55(c){try{if(c){c.width=0;c.height=0;}}catch(e){}}
 function cmTerrainPattern(pi){
  if(!CM_COORD||!CM_TERRAIN)return null;
@@ -548,6 +562,8 @@ function cmTerrainPattern(pi){
    passes plein écran + tracés). Ces trois couches sont statiques : on les garde dans une surface à la taille de l'écran (+ marge),
    recopiée 1:1 au pixel entier ; quand la caméra sort de la marge, la surface défile et seules les bandes découvertes sont redessinées.
    Même code de dessin, mêmes pixels (à un demi-pixel d'écran près en position). Repli immédiat sur le dessin direct au moindre doute. */
+// CORE terrain pass: shared relief projection; caller owns canvas state and pattern.
+function cmCoreTerrainRelief(g,terr,o){g.transform(TW/2,TH/2,-TW/2,TH/2,o[0],o[1]);g.imageSmoothingEnabled=true;g.drawImage(terr,-6,-6,N+12,N+12);}
 const CM_GROUND53=(()=>{let c=null,g=null,key='',stable=0,ax=0,ay=0,valid=false,off=false,retryAt=0,tw=0,th=0,st={blit:0,scroll:0,full:0,direct:0,failures:0};
   const MCSS=48;
   function release(){if(c)cmRetireSurface(c);c=null;g=null;valid=false;key='';stable=0;}
@@ -558,7 +574,7 @@ const CM_GROUND53=(()=>{let c=null,g=null,key='',stable=0,ax=0,ay=0,valid=false,
     try{g.save();try{g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;
         if(clipRects){g.beginPath();for(const r of clipRects)g.rect(r[0],r[1],r[2],r[3]);g.clip();}
         g.setTransform(DPR,0,0,DPR,Mp,Mp);const o=iso(0,0);
-        g.save();try{g.transform(TW/2,TH/2,-TW/2,TH/2,o[0],o[1]);g.imageSmoothingEnabled=true;g.drawImage(terr,-6,-6,N+12,N+12);
+        g.save();try{cmCoreTerrainRelief(g,terr,o);
           g.globalAlpha=.92;g.fillStyle=pat;g.fillRect(0,0,N,N);g.globalAlpha=1;}finally{g.restore();}
         const p=PL(),m=TW*3+Mp/DPR+2;for(const cr of WORLD.craters){if(!inView(cr.x,cr.y,m))continue;const q=iso(cr.x,cr.y);drawCrater(q,cr.r*TW*.5,cr.r*TH*.5,cr,p);}
       }finally{g.restore();}
@@ -618,13 +634,15 @@ function drawGroundR(t){
   CM_DECOR48.warm(pIdx(),LACS[pIdx()],performance.now(),!document.hidden&&mode==='run'&&!!run&&!run.paused&&!run.done&&GFX.fpsA>=45);
   cmDerivedScope(pIdx());
   const pi=pIdx();let pat;
-  if(CM_COORD&&typeof CM_TERRAIN!=='undefined'&&CM_TERRAIN){pat=cmTerrainPattern(pi);if(!pat){if(pi===0){if(!PAT)PAT=cmStagePattern55(cx,IM.ground2).pattern;pat=PAT;}else return ORIG.drawGround(t);}}
-  else{const gi=grImg(pi);pat=GRP[pi];if(!pat){if(!gi.complete||!gi.naturalWidth){if(pi===0){if(!PAT)PAT=cmStagePattern55(cx,IM.ground2).pattern;pat=PAT;}else return ORIG.drawGround(t);}else pat=GRP[pi]=cmStagePattern55(cx,gi).pattern;}}
+  if(CM_COORD&&typeof CM_TERRAIN!=='undefined'&&CM_TERRAIN){pat=cmTerrainPattern(pi);if(!pat){if(pi===0)pat=cmFallbackPattern55(cx,IM.ground2);else return ORIG.drawGround(t);}}
+  else{const gi=grImg(pi);if(GRP[pi]||gi.complete&&gi.naturalWidth)pat=cmFallbackPattern55(cx,gi,pi);else if(pi===0)pat=cmFallbackPattern55(cx,IM.ground2);else return ORIG.drawGround(t);}
   if(!pat)return ORIG.drawGround(t);
+  // Retire the emergency ground only when a replacement is actually usable.
+  if(PAT&&pat!==PAT.pattern){try{CM_GROUND53.release();}catch(_){}const old=PAT;PAT=null;cmFallbackDrop55(old);}
   const terr=terrCanvas(),o=iso(0,0);
   if(!cmConfiguredTerrainPatterns.has(pat)){try{pat.setTransform(new DOMMatrix().scale(6/1024));cmConfiguredTerrainPatterns.add(pat);}catch(e){}}
   let cached=false;try{cached=CM_GROUND53.draw(pat,terr,pi);}catch(e){cached=false;try{CM_GROUND53.release();}catch(_){}}
-  if(!cached){cx.save();try{cx.transform(TW/2,TH/2,-TW/2,TH/2,o[0],o[1]);cx.imageSmoothingEnabled=true;cx.drawImage(terr,-6,-6,N+12,N+12);
+  if(!cached){cx.save();try{cmCoreTerrainRelief(cx,terr,o);
   cx.globalAlpha=.92;cx.fillStyle=pat;cx.fillRect(0,0,N,N);cx.globalAlpha=1;}finally{try{cx.restore();}catch(e){if(terrainOwner){terrainOwner.poison=true;cmTerrainRelease();}throw e;}}}
   window.CM_GROUND_HAS_CRATERS=cached;try{ORIG.drawGround(t,true);}finally{window.CM_GROUND_HAS_CRATERS=false;}
   // traces de pas
@@ -666,11 +684,11 @@ function drawCactusR(o,t){const im=IM.cactus;if(!CM_ENGINE.image(im))return fals
   cx.save();try{cx.translate(s[0],s[1]+h*.03);cx.rotate(sw);cx.drawImage(im,-w/2,-h,w,h);}finally{cx.restore();}}
 
 /* ---------- 9. effets : éclats, fin de filon, flèche de retour ---------- */
-const PRINTS=[],FX=[];let cmChunkRun=null,cmChunkFloor=null;
+const PRINTS=[],FX=[],cmChunkProjectionP2=[0,0];let cmChunkRun=null,cmChunkFloor=null;
 window.cmReleaseOreFX=()=>{FX.length=0;PRINTS.length=0;cmChunkRun=null;cmChunkFloor=null;};
 function cmChunkSync(){if(mode!=='run'||!run||run.done||!META.set.fx){window.cmReleaseOreFX();return false;}if(cmChunkRun!==run||cmChunkFloor!==run.ores){FX.length=0;PRINTS.length=0;cmChunkRun=run;cmChunkFloor=run.ores;}return true;}
 function chunkBurst(o){if(!cmChunkSync()||run.paused)return;const im=oreSprite(o);if(!CM_ENGINE.image(im))return;const limit=GFX.q>1?160:60,n=GFX.q>1?10:5;if(FX.length+n>limit)FX.splice(0,FX.length+n-limit);for(let i=0;i<n;i++){const sw=im.width*(.18+Math.random()*.16),sh=im.height*(.18+Math.random()*.16);
-  FX.push({x:o.x,y:o.y,z:TH*.5,vx:(Math.random()-.5)*3.4,vy:(Math.random()-.5)*3.4,vz:120+Math.random()*170,rot:Math.random()*6,vr:(Math.random()-.5)*14,life:1.1,im,sx:Math.random()*(im.width-sw),sy:Math.random()*(im.height-sh),sw,sh});}}
+  FX.push({x:o.x,y:o.y,z:TH*.5,vx:(Math.random()-.5)*3.4,vy:(Math.random()-.5)*3.4,vz:120+Math.random()*170,rot:Math.random()*6,vr:(Math.random()-.5)*14,life:1.1,im,sx:Math.random()*(im.width-sw),sy:Math.random()*(im.height-sh),sw,sh,diagP2:Math.hypot(sw,sh)});}}
 function oreFX(o,crit,contact=o){if(!META.set.fx)return;const n=crit?10:5;
   for(let i=0;i<n;i++){if(o.type==='cuivre')cmPushPart({x:o.x,y:o.y,z:TH*.5,vx:rnd(-.8,.8),vy:rnd(-.8,.8),vz:rnd(10,30),life:.9,c:'rgba(70,210,180,.6)',r:rnd(3,5),smoke:1});
     else if(o.type==='rubis')cmPushPart({x:contact.x,y:contact.y,z:TH*.7,vx:rnd(-2.4,2.4),vy:rnd(-2.4,2.4),vz:rnd(80,200),life:rnd(.3,.6),c:'#ff5a78',r:1,spark:1});
@@ -679,7 +697,7 @@ function oreFX(o,crit,contact=o){if(!META.set.fx)return;const n=crit?10:5;
 function drawFX(dt){const k=TW/60;
   cmChunkSync();const limit=GFX.q>1?160:60;if(FX.length>limit)FX.splice(0,FX.length-limit);if(!Number.isFinite(dt)||dt<0)dt=0;
   for(const p of FX){p.life-=dt;if(p.life<=0||!CM_ENGINE.image(p.im)){p.life=0;continue;}p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vz-=520*dt;if(p.z<0){p.z=0;p.vz*=-.25;p.vx*=.5;p.vy*=.5;p.vr*=.4;}p.rot+=p.vr*dt;
-    const q=iso(p.x,p.y,p.z),sc=TW*.5/p.im.width*1.6,margin=Math.hypot(p.sw,p.sh)*sc*.5+2;if(q[0]+margin<0||q[0]-margin>W||q[1]+margin<0||q[1]-margin>H)continue;cx.save();try{cx.globalAlpha=clamp(p.life*2,0,1);cx.translate(q[0],q[1]);cx.rotate(p.rot);cx.drawImage(p.im,p.sx,p.sy,p.sw,p.sh,-p.sw*sc/2,-p.sh*sc/2,p.sw*sc,p.sh*sc);}finally{cx.restore();}}
+    const q=cmIsoInto132(cmChunkProjectionP2,p.x,p.y,p.z),sc=TW*.5/p.im.width*1.6,margin=p.diagP2*sc*.5+2;if(q[0]+margin<0||q[0]-margin>W||q[1]+margin<0||q[1]-margin>H)continue;cx.save();try{cx.globalAlpha=clamp(p.life*2,0,1);cx.translate(q[0],q[1]);cx.rotate(p.rot);cx.drawImage(p.im,p.sx,p.sy,p.sw,p.sh,-p.sw*sc/2,-p.sh*sc/2,p.sw*sc,p.sh*sc);}finally{cx.restore();}}
   let live=0;for(let i=0;i<FX.length;i++)if(!(FX[i].life<=0))FX[live++]=FX[i];FX.length=live;
   // flèche vers l'ORION quand l'oxygène baisse
   try{if(mode==='run'&&run&&!run.done&&run.total&&run.t/run.total<.35){const a0=iso(player.x,player.y,TH*1.2),b0=iso(SHIP.x,SHIP.y),an=Math.atan2(b0[1]-a0[1],b0[0]-a0[0]),d=Math.hypot(b0[0]-a0[0],b0[1]-a0[1]);
@@ -811,7 +829,7 @@ function drawMonR(m,t){const pet=cmPetPlanet61(m.petPlanet),F=MONF[pet===null?pI
   if(target===m){cx.strokeStyle='rgba(255,80,80,'+(.5+.4*Math.sin(t*8))+')';cx.lineWidth=2;cx.setLineDash([5,4]);cx.beginPath();cx.ellipse(q[0],q[1],Math.max(20*k,w*.45),9*k,0,0,7);cx.stroke();cx.setLineDash([]);}
   return true;}
 
-function monTele(m,t){try{if(!m||m.dead||typeof player==='undefined')return;const d=Math.hypot(player.x-m.x,player.y-m.y),clock=m.spit?m.sh:m.atk;if(!Number.isFinite(d)||!Number.isFinite(clock)||clock>.45||d>(m.spit?7:.85))return;
+function monTele(m,t){try{if(!m||m.dead||typeof player==='undefined')return;const clock=m.spit?m.sh:m.atk;if(!Number.isFinite(clock)||clock>.45)return;const dx=player.x-m.x,dy=player.y-m.y,lim=m.spit?7:.85;if(Math.abs(dx)>lim+.001||Math.abs(dy)>lim+.001)return;const d=Math.hypot(dx,dy);if(!Number.isFinite(d)||d>lim)return;
   const q=iso(m.x,m.y),k=TW/60,p=1-Math.max(0,clock)/.45;
   cx.save();try{cx.strokeStyle=m.spit?'rgba(210,115,255,'+(.35+.55*p)+')':'rgba(255,60,60,'+(.35+.55*p)+')';cx.lineWidth=2.5*k;cx.beginPath();cx.ellipse(q[0],q[1],(10+12*p)*k,(4.5+5*p)*k,0,0,7);cx.stroke();
   cx.font='900 '+(14*k)+'px system-ui';cx.textAlign='center';cx.fillStyle=m.spit?'rgba(225,160,255,'+(.5+.5*p)+')':'rgba(255,80,80,'+(.5+.5*p)+')';cx.strokeStyle='rgba(0,0,0,.7)';cx.lineWidth=3*k;const y=q[1]-46*k-6*p*k;cx.strokeText('!',q[0],y);cx.fillText('!',q[0],y);}finally{cx.restore();}}catch(e){}}
@@ -1037,7 +1055,7 @@ function cmSceneImages(p){
   cmImagePet=pet;if(changed){CM_DECOR48.release();cmImagePlanet=p;cmDerivedScope(p);cmClearCrackPaths();cmClearShadows();}
   const oreNames=new Set();for(const k of PLANETS[p]?.ores||[]){const q=QFAM[QMAP[k]];if(q){for(const n of q.n)oreNames.add(n);oreNames.add(q.x);oreNames.add(q.g);}}
   for(const n in QI)if(!oreNames.has(n)){const im=QI[n];delete QI[n];cmDropSceneImage(im);}
-  for(const n in GRP)if(Number(n)!==p)delete GRP[n];
+  cmFallbackRelease55(p);
   for(const n in GRI)if(Number(n)!==p){const im=GRI[n];delete GRI[n];cmDropSceneImage(im);}
   cmSceneWarmQueue=Array.from(oreNames,n=>[0,n]);cmSceneWarmAt=0;
   const d=DEC[p],f=MONF[p],pf=pet===null?null:MONF[pet],decor=d?d.flat():[],monster=f?'m'+f[0]+'_':'',companion=pf?'m'+pf[0]+'_':'';
@@ -1147,7 +1165,7 @@ window.drawMood=function(dt){try{if(typeof mode==='undefined'||mode!=='run'||typ
   }finally{cx.restore();}}catch(e){}};
 (function(){let on=null,owner=null,iv=null,retryAt=0,pageAway=false;
   const P=[['bandpass',520,.6,.10,.07],['highpass',2600,.6,.05,.18],['lowpass',260,.7,.09,.05],['lowpass',150,.8,.15,.08],['lowpass',80,1,.15,.03],['lowpass',650,.7,.11,.11],['bandpass',1600,1,.05,.25]];
-  function want(){return !pageAway&&!document.hidden&&typeof mode!=='undefined'&&mode==='run'&&typeof run!=='undefined'&&run&&!run.done&&typeof S!=='undefined'&&S&&typeof AU!=='undefined'&&AU.ctx&&AU.ctx.state==='running'&&AU.sfx?S.planet:null;}
+  function want(){return !pageAway&&!document.hidden&&typeof mode!=='undefined'&&mode==='run'&&typeof run!=='undefined'&&run&&!run.done&&typeof S!=='undefined'&&S&&typeof AU!=='undefined'&&AU.ctx&&AU.ctx.state==='running'&&AU.sfx&&!(AU.__son2&&AU.__son2.E&&AU.__son2.E.ok)?S.planet:null;} /* 2.0 : le moteur Son 2.0 gère les ambiances (sinon doublon grave + bips toutes les 1,6 s) */
   function stop(){if(iv!==null){clearInterval(iv);iv=null;}on=null;if(owner&&owner.snapshot().active){try{owner.stop();}catch(_){}}}
   window.cmAmbienceStop=stop;
   function start(pl){

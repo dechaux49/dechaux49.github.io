@@ -1,0 +1,5 @@
+Instruments échantillonnés de Castaway Miner (dossier son/inst)
+Source : FluidR3_GM SoundFont, par Frank Wen, rendu en notes séparées par Benjamin Gleitzman
+(https://github.com/gleitz/midi-js-soundfonts). Licence indiquée par le dépôt : Creative Commons Attribution 3.0
+(https://creativecommons.org/licenses/by/3.0/). Modifications : découpe, normalisation, réencodage Ogg Opus 40 kb/s mono.
+Crédit à afficher dans le jeu : « Instruments : FluidR3 GM (Frank Wen), CC BY 3.0 ».
