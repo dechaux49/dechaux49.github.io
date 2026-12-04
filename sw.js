@@ -4,10 +4,10 @@
 //       seuls les anciens caches du jeu sont supprimés ; l'origine est comparée exactement ; les écritures de cache sont attendues.
 // v52c (DRT47) : les scripts précachés sont EXACTEMENT ceux que la page référence (adresses estampillées ?v=empreinte au build),
 //       donc une page nouvelle ne tourne jamais avec un ancien script : une adresse nouvelle est absente du cache et vient du réseau.
-const CACHE='mineur-v67-3ae68886';
+const CACHE='mineur-v68-2bb235ae';
 const CORE=['./','./manifest.json','./icon-192.png','./icon-512.png','./icon-maskable-512.png',
   './i18n/en.js','./i18n/es.js','./i18n/de.js','./i18n/pt.js','./i18n/id.js','./i18n/ja.js','./i18n/hi.js','./i18n/ur.js',
-  './fonts/cm-icons.woff2','./fonts/exo-2-latin-wght-normal.woff2','./fonts/orbitron-latin-wght-normal.woff2']; // v61 : polices de l'interface (jeu complet hors ligne)
+  './fonts/cm-icons.woff2','./fonts/outfit-latin-wght-normal.woff2']; // v68 : polices de l'interface noir et or (jeu complet hors ligne)
 const SCRIPTS_FALLBACK=['./agm-chatgpt.js','./real/realiste.js','./cinematiques/cinematiques-hd.js','./son/son2.js']; // 2.0 : moteur sonore adaptatif
 const FILES=['./index.html'].concat(CORE,SCRIPTS_FALLBACK); // liste de référence (tests) ; l'installation lit la page pour les scripts
 // Scripts référencés par la page (balises <script src="…"> statiques, même origine, sans code dynamique)

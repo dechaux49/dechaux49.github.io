@@ -1,0 +1,4 @@
+Pictogrammes du jeu (police cm-icons.woff2) : Game-icons.net
+Auteurs : Lorc, Delapouite et les contributeurs de Game-icons.net — https://game-icons.net
+Licence : Creative Commons Attribution 3.0 (CC BY 3.0) — https://creativecommons.org/licenses/by/3.0/
+Les pictogrammes ont été assemblés en police et mis à l'échelle pour Castaway Miner.

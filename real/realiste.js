@@ -1088,6 +1088,8 @@ function hook(){
     if(was&&o.dead&&READY&&FAM[o.type]&&META.set.fx)try{chunkBurst(o);shake=Math.max(shake,3);if(typeof vib==='function')vib(14);}catch(e){}return r;};
   if(typeof gemHTML==='function'){ORIG.gemHTML=gemHTML;const st=document.createElement('style');st.textContent='.gemi{display:inline-block;width:1.35em;height:1.35em;object-fit:contain;vertical-align:-.32em;margin:0 .18em 0 0;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}';document.head.appendChild(st);
     window.gemHTML=function(r){if(READY&&FAM[r]&&!(META.set&&META.set.cb))return '<img class="gemi" alt="" src="'+BASE+FAM[r][0]+'.webp">';return ORIG.gemHTML.apply(this,arguments);};}
+  /* v68 : adresse de l'image réaliste d'un minerai (celle de la sortie), pour la soute. null si aucune ou si le mode daltonisme est actif. */
+  window.cmOreImg68=function(r){try{if(!READY||(typeof META!=='undefined'&&META.set&&META.set.cb))return null;const f=FAM[r];if(f)return BASE+f[0]+'.webp';const q=QFAM[QMAP[r]];return q&&q.n&&q.n[0]?BASE+q.n[0]+'.webp':null;}catch(e){return null;}};
   window.drawLights=function(pl,t,dt=0){try{if(READY)drawFX(Number.isFinite(dt)&&dt>=0?Math.min(.05,dt):0);}catch(e){}return ORIG.drawLights.apply(this,arguments);};
 }
 hook();
