@@ -61,10 +61,12 @@ const PROG={'Kepra-7':[[0,6,3,0],[2,3,6,4]],'Vortha':[[0,5,2,6],[3,0,5,6]],'Nyx'
 SHIP.n='vaisseau';PROG.vaisseau=[[0,3,0,3],[6,3,2,4]];
 function triad(th,deg){const sc=MODES[th.mode];return [0,2,4].map(k=>{const d=deg+k;return th.root+sc[d%7]+12*Math.floor(d/7);});}
 function voiceLead(prev,pcs){ // place 3 classes de hauteur dans [55,76] au plus près de la voix précédente
+ // v69 : même parcours et même choix qu'avant, sans fabriquer de texte à chaque essai (classes comparées par comptage)
+ const want=new Array(12).fill(0);for(const x of pcs)want[((x%12)+12)%12]++;const got=new Array(12);
  let best=null,bc=1e9;
  for(let a=55;a<=76;a++)for(let b=a+1;b<=76;b++)for(let c=b+1;c<=Math.min(76,a+12);c++){
-  const v=[a,b,c],cls=v.map(x=>x%12).sort().join(','),want=pcs.map(x=>((x%12)+12)%12).sort().join(',');if(cls!==want)continue;
-  const cost=prev?v.reduce((t,x,i)=>t+Math.abs(x-prev[i]),0):Math.abs((a+c)/2-64);if(cost<bc){bc=cost;best=v;}}
+  got.fill(0);got[a%12]++;got[b%12]++;got[c%12]++;let ok=true;for(let i=0;i<12;i++)if(got[i]!==want[i]){ok=false;break;}if(!ok)continue;
+  const cost=prev?Math.abs(a-prev[0])+Math.abs(b-prev[1])+Math.abs(c-prev[2]):Math.abs((a+c)/2-64);if(cost<bc){bc=cost;best=[a,b,c];}}
  return best||pcs.map(x=>x+12);}
 function compose(th,salt){
  const sc=MODES[th.mode],pr=PROG[th.n]||PROG.vaisseau;th.prog8=pr[0].concat(pr[1]);
@@ -241,14 +243,38 @@ const INST={buf:{},busy:{},fail:{},keep:new Set(['celesta','orchestral_harp']),l
    Gain : -33 % à -50 % de mémoire. Le haut-parleur d'un téléphone ne rend presque rien au-dessus de 12-16 kHz. */
 const IRATE={string_ensemble_1:24000,choir_aahs:24000,pizzicato_strings:24000,timpani:24000,cello:24000,french_horn:24000};
 INST.want=new Set();
-function decodeAt(a,rate){return new Promise((ok,ko)=>{let ctx=null;try{const O=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(O&&rate&&rate<AU.ctx.sampleRate)ctx=new O(1,1,rate);}catch(e){ctx=null;}
- const c=ctx||AU.ctx;try{const p=c.decodeAudioData(a,ok,ko);if(p&&p.then)p.then(ok,ko);}catch(e){ko(e);}});}
-function instLoad(n){if(!AU.ctx||INST.buf[n]||INST.busy[n]||INST.fail[n]>2||!IMETA[n])return;INST.busy[n]=1;
- fetch(IBASE+n+'.ogg').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status))
-  .then(a=>decodeAt(a.slice(0),IRATE[n]||32000).catch(()=>decodeAt(a,0)))
-  .then(b=>{INST.busy[n]=0;if(INST.want.has(n)||INST.keep.has(n))INST.buf[n]=b;}).catch(()=>{INST.busy[n]=0;INST.fail[n]=(INST.fail[n]||0)+1;});}
-function instWant(list){INST.want=new Set(list);for(const n of list)instLoad(n);for(const n in INST.buf)if(!INST.want.has(n)&&!INST.keep.has(n))delete INST.buf[n];
- if(Object.keys(INST.last).length>300)INST.last={};}
+// N81: only the existing director pumps this bounded optional loader.
+const IJOBS=new Map(), IRETRY=new Map(), ILIMIT=2, ITIMEOUT=12000;
+function iWanted(n){return INST.want.has(n)||INST.keep.has(n);}
+function iAllowed(){try{return ctxOK()&&(!META.set||META.set.music>0||META.set.sfx>0)&&
+ (typeof CM_COORD==='undefined'||!CM_COORD||typeof CM_COORD.canOptional!=='function'||CM_COORD.canOptional('F'));}catch(_){return false;}}
+function decodeAt(a,rate,c0){return new Promise((ok,ko)=>{let ctx=null;try{const O=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(O&&rate&&rate<c0.sampleRate)ctx=new O(1,1,rate);}catch(e){ctx=null;}
+ const c=ctx||c0;try{const p=c.decodeAudioData(a,ok,ko);if(p&&p.then)p.then(ok,ko);}catch(e){ko(e);}});}
+function iCancel(j){j.cancelled=true;if(j.phase==='fetch'&&j.controller)try{j.controller.abort();}catch(_){}}
+function iLive(j){return !j.cancelled&&AU.ctx===j.ctx&&j.ctx.state!=='closed'&&iWanted(j.n);}
+function instLoad(n){if(!Object.prototype.hasOwnProperty.call(IMETA,n)||!iWanted(n)||INST.buf[n]||IJOBS.has(n)||IJOBS.size>=ILIMIT||!iAllowed())return;
+ const t=performance.now(),retry=IRETRY.get(n);if(retry&&(retry.count>=3||retry.at>t))return;
+ const j={n,ctx:AU.ctx,t,phase:'fetch',cancelled:false,timeout:false,controller:typeof AbortController==='function'?new AbortController():null};IJOBS.set(n,j);INST.busy[n]=1;
+ // Promise boundary also catches a synchronous fetch failure.
+ Promise.resolve().then(()=>{if(!iLive(j)||!iAllowed())return null;return fetch(IBASE+n+'.ogg',j.controller?{signal:j.controller.signal}:undefined);})
+ .then(r=>{if(!r||!iLive(j))return null;if(!r.ok)throw Error('HTTP '+r.status);return r.arrayBuffer();})
+ .then(a=>{if(!a||!iLive(j)||!iAllowed())return null;j.phase='decode';const rate=IRATE[n]||32000;
+   // decodeAudioData may detach its input. Preserve the fallback buffer.
+   return decodeAt(a.slice(0),rate,j.ctx).catch(e=>{if(!iLive(j)||!iAllowed())return null;return decodeAt(a,0,j.ctx);});})
+ .then(b=>{if(b&&iLive(j)){INST.buf[n]=b;IRETRY.delete(n);delete INST.fail[n];}})
+ .catch(()=>{if((!j.cancelled||j.timeout)&&iWanted(n)&&AU.ctx===j.ctx){const count=(IRETRY.get(n)?.count||0)+1;IRETRY.set(n,{count,at:performance.now()+1000*Math.pow(2,count-1)});INST.fail[n]=count;}})
+ .finally(()=>{if(IJOBS.get(n)===j){IJOBS.delete(n);INST.busy[n]=0;}});
+}
+function instPump(){const t=performance.now();for(const j of IJOBS.values()){
+ if(!iWanted(j.n)||AU.ctx!==j.ctx||j.ctx.state==='closed')iCancel(j);
+ else if(j.phase==='fetch'&&!j.cancelled&&j.controller&&t-j.t>=ITIMEOUT){j.timeout=true;iCancel(j);}}
+ if(!iAllowed()||IJOBS.size>=ILIMIT)return;
+ for(const n of INST.want){if(IJOBS.size>=ILIMIT)break;instLoad(n);}}
+function instWant(list){const prev=INST.want;INST.want=new Set(list);for(const n of INST.want)if(!prev.has(n)){IRETRY.delete(n);delete INST.fail[n];}
+ for(const n in INST.buf)if(!iWanted(n))delete INST.buf[n];
+ if(Object.keys(INST.last).length>300)INST.last={};instPump();}
+// Network recovery grants a fresh retry budget, without starting a second scheduler.
+try{window.addEventListener('online',()=>{IRETRY.clear();INST.fail={};});}catch(_){}
 function instMem(){let b=0;for(const n in INST.buf){const x=INST.buf[n];b+=x.length*x.numberOfChannels*4;}return b;}
 // joue la note m (MIDI) ; renvoie false si l'instrument n'est pas prêt
 /* Rév. 105 — budget de voix : sur téléphone, les sources simultanées coûtent cher (gêne vers 20-30 sur un milieu de gamme,
@@ -304,26 +330,28 @@ function irTranche(st,max){const sr=st.sr,len=st.len;let s=st.s,lp=st.lp,i=st.i,
 function irEtat(sr,len,s0){return {sr,len,s:s0>>>0,lp:0,i:0,ch:0,out:[new Float32Array(len),new Float32Array(len)]};}
 const IR_WORKER='"use strict";'+irTranche.toString()+irEtat.toString()+'onmessage=function(e){var st=irEtat(e.data.sr,e.data.len,e.data.s0);irTranche(st,Infinity);postMessage({a:st.out[0],b:st.out[1]},[st.out[0].buffer,st.out[1].buffer]);};';
 function sortieEnCours(){try{return typeof mode!=='undefined'&&mode==='run'&&typeof run!=='undefined'&&!!run&&!run.done&&!run.paused;}catch(e){return false;}}
-function buildReverb(){if(E.bus.rv!==undefined||E.rvJob)return;let job;
+function buildReverb(){if(E.bus.rv!==undefined||E.rvJob)return;if(!AU.ctx||AU.ctx.state==='closed'||!E.bus.mhp){E.rvAsk=0;return;}let job;
   try{const c=AU.ctx,sr=c.sampleRate,len=Math.floor(sr*2.2);job=E.rvJob={c,sr,len,bus:E.bus,dest:E.bus.mhp,s0:seed,voie:'',attentes:0,t0:(typeof performance!=='undefined'?performance.now():0)};seed=lcgSaute(seed,2*len);}catch(e){E.bus.rv=null;return;}
-  const valide=()=>E.rvJob===job&&AU.ctx===job.c&&E.bus===job.bus&&E.bus.mhp===job.dest;
+  const valide=()=>E.rvJob===job&&AU.ctx===job.c&&job.c.state!=='closed'&&E.bus===job.bus&&E.bus.mhp===job.dest;
   const abandon=()=>{if(E.rvJob===job){E.rvJob=null;E.rvAsk=0;}};
   function pose(a,b){if(!valide()){abandon();return;}
-    if(sortieEnCours()){job.attentes++;setTimeout(()=>pose(a,b),500);return;}
+    if(sortieEnCours()||document.hidden||job.c.state!=='running'){job.attentes++;setTimeout(()=>pose(a,b),500);return;}
     const nodes=[];try{const c=job.c,ir=c.createBuffer(2,job.len,job.sr);ir.copyToChannel(a,0);ir.copyToChannel(b,1);
       const cv=c.createConvolver();nodes.push(cv);cv.buffer=ir;const hp=c.createBiquadFilter();nodes.push(hp);hp.type='highpass';hp.frequency.value=220;const g=c.createGain();nodes.push(g);g.gain.value=.55;
       const pd=c.createDelay(.1);nodes.push(pd);pd.delayTime.value=.025;hp.connect(pd);pd.connect(cv);cv.connect(g);if(E.stripNoRev){stripsReset();E.stripNoRev=0;}/* pré-délai 25 ms : son direct net, salle derrière */g.connect(job.dest);E.bus.rv=hp;
       E.rvInfo={voie:job.voie,attentes:job.attentes,ms:Math.round((typeof performance!=='undefined'?performance.now():0)-job.t0)};
     }catch(e){for(const x of nodes)try{x.disconnect();}catch(_){}if(valide())E.bus.rv=null;}
     if(E.rvJob===job)E.rvJob=null;}
-  function tranches(){if(job.voie==='tranches')return;job.voie='tranches';const st=irEtat(job.sr,job.len,job.s0);
+  function tranches(){if(job.voie==='tranches')return;if(!valide()){abandon();return;}job.voie='tranches';let st;try{st=irEtat(job.sr,job.len,job.s0);}catch(e){if(valide())E.bus.rv=null;abandon();return;}
     (function suite(){if(!valide()){abandon();return;}try{if(irTranche(st,4096))pose(st.out[0],st.out[1]);else setTimeout(suite,0);}catch(e){if(valide())E.bus.rv=null;abandon();}})();}
-  try{const url=URL.createObjectURL(new Blob([IR_WORKER],{type:'text/javascript'}));const w=new Worker(url);job.voie='worker';let fini=false;
-    const secours=()=>{if(fini)return;fini=true;try{w.terminate();}catch(_){}try{URL.revokeObjectURL(url);}catch(_){}tranches();};
-    w.onmessage=e=>{if(fini)return;fini=true;try{w.terminate();}catch(_){}try{URL.revokeObjectURL(url);}catch(_){}const d=e.data;if(d&&d.a instanceof Float32Array&&d.b instanceof Float32Array&&d.a.length===job.len)pose(d.a,d.b);else{fini=false;secours();}};
-    w.onerror=()=>{secours();};setTimeout(secours,6000);/* un Worker muet ne laisse pas le jeu sans réverbération */
+  let url,w,timer,fini=false;
+  const nettoie=()=>{if(fini)return false;fini=true;clearTimeout(timer);if(w)try{w.terminate();}catch(_){}if(url)try{URL.revokeObjectURL(url);}catch(_){}return true;};
+  const secours=()=>{if(nettoie())tranches();};
+  try{url=URL.createObjectURL(new Blob([IR_WORKER],{type:'text/javascript'}));w=new Worker(url);job.voie='worker';
+    w.onmessage=e=>{if(fini)return;const d=e.data;if(d&&d.a instanceof Float32Array&&d.b instanceof Float32Array&&d.a.length===job.len&&d.b.length===job.len){if(nettoie())pose(d.a,d.b);}else secours();};
+    w.onerror=secours;w.onmessageerror=secours;timer=setTimeout(secours,6000);
     w.postMessage({sr:job.sr,len:job.len,s0:job.s0});
-  }catch(e){tranches();}
+  }catch(e){secours();}
 }
 /* orchestration par planète : [mélodie, décalage d'octave, nappe, arpège] */
 const ORCH={'Kepra-7':['flute',0,'string_ensemble_1','orchestral_harp'],'Vortha':['celesta',0,'choir_aahs','orchestral_harp'],'Nyx':['kalimba',0,'choir_aahs','marimba'],
@@ -503,6 +531,7 @@ function director(){
  // thème : planète en mission, vaisseau ailleurs
  const th=g.inRun?TH[g.planet]:SHIP,key=g.inRun?'p'+g.planet:'ship';
  if(E.thKey!==key){const was=E.thKey;E.thKey=key;E.th=th;let br=false;if(was&&musOK()){try{bridge(th);br=true;}catch(e){}}try{const O=ORCH[th.n]||ORCH.vaisseau;instWant([O[0],O[2],O[3]].concat(g.inRun?COMBAT_INST:[],[...INST.keep]));}catch(e){}E.thVoice=TH[g.planet].voice;E.bar=8*Math.floor(rnd()*3);E.step=0;E.cycleStart=E.bar;E.bpm=th.bpm;/* départ à une variation au hasard : on n'entend pas toujours le même début */if(AU.ctx&&!br)E.next=AU.ctx.currentTime+.1;}
+ instPump();
  // intensité lissée : monte vite, redescend lentement (le danger se sent tout de suite, le calme revient en douceur)
  const It=intensity(g);E.I+=(It-E.I)*(It>E.I?.6:.08);
  E.secWant=E.I>=.5?'combat':'explore';

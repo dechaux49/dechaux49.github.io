@@ -223,25 +223,27 @@
       const p = MENUV.play(); if(p && p.catch) p.catch(()=>{});
     } else if(MENUV){ try{ MENUV.pause(); }catch(e){} }
   }
-  { const sm = window.setMode; window.setMode = function(m){ const r = sm.apply(this, arguments); try{ menuVideo(m === 'menu'); }catch(e){} return r; }; }
+  { const sm = window.setMode; window.setMode = function(m){ const before=mode,r = sm.apply(this, arguments); if(before==='cine'&&mode!=='cine'&&VP)VP.finish(true); try{ menuVideo(mode === 'menu'); }catch(e){} return r; }; }
   setTimeout(() => { try{ if(typeof mode !== 'undefined' && mode === 'menu') menuVideo(true); }catch(e){} }, 300);
 
   const ORIG_PLAY = window.playCine;
   let VP = null;
   window.playCine = function(kind, done, arg){
     if(!SEQ[kind]) return ORIG_PLAY.apply(this, arguments);
+    if(CM_TX85.busy()||!S||typeof done!=='function'||VP||(mode==='cine'&&cine))return false;const owner=S;
     try{ AU.init(); AU.resume(); }catch(e){}
     try{ stopVoice(); }catch(e){}
     try{ FILMARG = arg || {}; }catch(e){}
     try{ cine = null; }catch(e){}
     let list; try{ list = SEQ[kind](); }catch(e){ console.error(e); return ORIG_PLAY.apply(this, arguments); }
     const box = document.getElementById('cine'), sub = document.getElementById('sub'), skip = document.getElementById('skip');
-    if(VP) VP.finish(true);
     const mk = () => { const v = document.createElement('video'); v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto';
       v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;z-index:0;opacity:0'; box.insertBefore(v, box.firstChild); return v; };
     const els = [mk(), mk()];
     sub.style.zIndex = 3; skip.style.zIndex = 4; sub.style.opacity = 0; sub.innerHTML = '';
     let idx = -1, cur = null, nxt = null, forced = false, raf = 0, ended = false, lastLine = -1;
+    let session;const valid=()=>!ended&&VP===session&&S===owner&&mode==='cine';
+    const fallback=()=>{if(!valid())return;session.finish(true);ORIG_PLAY.call(window,kind,done,arg);};
     const fillT = x => { try{ return fill(x); }catch(e){ return x; } };
     function times(c, dur){ // répartit les répliques sans heure sur la durée du clip
       const free = c.lines.filter(l => l[2] === undefined); if(!free.length) return;
@@ -249,20 +251,20 @@
       for(const l of free){ l[2] = acc; acc += span * (String(l[1]).length + 25) / tot; } }
     function load(el, c){ el.src = VID_BASE + c.k + '.mp4'; el.load(); el._c = c; }
     function vol(el){ const v = vidVolume(); el.volume = v; el.muted = forced || v <= 0; }
-    function start(el){ const c = el._c; try{ el.currentTime = c.a || 0; }catch(e){} vol(el);
-      const p = el.play(); if(p && p.catch) p.catch(() => { forced = true; el.muted = true; const p2 = el.play(); if(p2 && p2.catch) p2.catch(()=>{}); }); }
+    function start(el){ if(!valid()||cur!==el)return;const c = el._c; try{ el.currentTime = c.a || 0; }catch(e){} vol(el);
+      const p = el.play(); if(p && p.catch) p.catch(() => { if(!valid()||cur!==el||el._c!==c)return;forced = true; el.muted = true; const p2 = el.play(); if(p2 && p2.catch) p2.catch(()=>{if(valid()&&cur===el&&el._c===c)fallback();}); }); }
     function next(){
-      idx++; if(idx >= list.length){ VP.finish(); return; }
+      if(!valid())return;idx++; if(idx >= list.length){ session.finish(); return; }
       const c = list[idx], el = idx === 0 ? els[0] : nxt;
       if(idx === 0) load(el, c);
       const prev = cur; cur = el; lastLine = -1; sub.style.opacity = 0;
-      const show = () => { el.style.opacity = 1; if(prev && prev !== el){ prev.style.opacity = 0; try{ prev.pause(); }catch(e){} } };
-      if(el.readyState >= 2) { start(el); show(); } else { el.addEventListener('loadeddata', function h(){ el.removeEventListener('loadeddata', h); start(el); show(); }); }
+      const show = () => { if(!valid()||cur!==el||el._c!==c)return;el.style.opacity = 1; if(prev && prev !== el){ prev.style.opacity = 0; try{ prev.pause(); }catch(e){} } };
+      if(el.error){fallback();return;}if(el.readyState >= 2) { start(el); show(); } else { el.addEventListener('loadeddata', function h(){ el.removeEventListener('loadeddata', h); if(!valid()||cur!==el||el._c!==c)return;start(el); show(); }); }
       nxt = els[0] === el ? els[1] : els[0];
       if(idx + 1 < list.length) load(nxt, list[idx + 1]);
     }
     function tick(){
-      if(ended) return; raf = requestAnimationFrame(tick);
+      if(!valid()){if(!ended)session.finish(true);return;}raf = requestAnimationFrame(tick);
       if(!cur || !cur._c) return; const c = cur._c, dur = (c.b || cur.duration || 10) - (c.a || 0);
       if(!c._t && cur.duration){ times(c, dur); c._t = 1; }
       const t = cur.currentTime - (c.a || 0);
@@ -275,15 +277,16 @@
           sub.innerHTML = (z.n ? '<b style="color:' + z.c + ';letter-spacing:1px;font-size:12px;text-transform:uppercase">' + esc(spkName(w)) + '</b><br>' : '') + '<span style="' + (w === 'narr' ? 'font-style:italic;color:#ece6ff' : '') + '">' + esc(text) + '</span>';
           sub.style.opacity = 1; } }
     }
-    const onTap = () => { if(forced){ forced = false; if(cur) vol(cur); } };
+    const onTap = () => { if(valid()&&forced){ forced = false; if(cur) vol(cur); } };
     document.addEventListener('pointerdown', onTap, { passive: true });
-    VP = { finish(silent){ if(ended) return; ended = true; cancelAnimationFrame(raf); document.removeEventListener('pointerdown', onTap);
+    session = { finish(silent){ if(ended||VP!==session)return;ended = true;VP=null;skip.onclick=null; cancelAnimationFrame(raf); document.removeEventListener('pointerdown', onTap);
         for(const e of els){ try{ e.pause(); }catch(x){} e.removeAttribute('src'); try{ e.load(); }catch(x){} e.remove(); }
-        sub.style.opacity = 0; sub.innerHTML = ''; duckMusic(false); VP = null; if(!silent) try{ done && done(); }catch(e){ console.error(e); } } };
-    skip.onclick = () => { try{ AU.click(); }catch(e){} if(VP) VP.finish(); };
+        sub.style.opacity = 0; sub.innerHTML = ''; duckMusic(false); if(!silent&&S===owner&&mode==='cine') try{ done(); }catch(e){ console.error(e); } } };
+    VP=session;for(const e of els)e.addEventListener('error',()=>{if(valid()&&cur===e)fallback();});
+    skip.onclick = () => { if(!valid())return;try{ AU.click(); }catch(e){} session.finish(); };
     duckMusic(true);
     setMode('cine');
-    next(); tick();
+    if(mode!=='cine'){session.finish(true);return false;}next();tick();return true;
   };
 
   const VTIME = {};

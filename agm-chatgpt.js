@@ -359,7 +359,9 @@ function createCoordinatedAGM({coordinationClock=()=>performance.now(),trimCoold
  }
  function snapshot(){const reports={};for(let i=0;i<sources.length;i++){const row={};for(let j=0;j<codes.length;j++){const v=counts[i*codes.length+j];if(v)row[codes[j]]=v;}if(Object.keys(row).length)reports[sources[i]]=row;}
   return {pressure,slow,offline,reports,optionalDenied:Object.fromEntries([...denials].map((v,i)=>['ABCDEFGHIJ'[i],v])),trimAttempts,trimmed,trimFaults,staleReports,agm:agm.snapshot()};}
- return Object.freeze({agm,signal,terrainEvent,safePoint,snapshot});
+ // N76: query the existing admission authority, without allocating a snapshot.
+ function canOptional(domain){return typeof domain==='string'&&domain.length===1&&'ABCDEFGHIJ'.includes(domain)&&allowed(domain);}
+ return Object.freeze({agm,signal,terrainEvent,safePoint,snapshot,canOptional});
 }
 
 return Object.freeze({createCoordinatedAGM});
@@ -487,7 +489,9 @@ function createAdaptive({coord,apply,initial=2,thermalInput=null,targetFps=60,re
    return quality;
   }finally{busy=false;}
  }
- return Object.freeze({sample,reset(){low=high=veryLow=0;},snapshot:()=>({quality,slow,changes,uncertain})});
+ // N75: reconcile only a renderer change already confirmed by its owner (background recovery).
+ function reconcile(q){if(busy||uncertain||(q!==1&&q!==2))return false;busy=true;try{if(q!==quality){quality=q;changes++;}low=high=veryLow=0;const next=q===1;if(next!==slow){if(coord.signal('GM06',next?'render-slow':'render-normal',rev++)!==true)return false;slow=next;}return true;}catch{return false;}finally{busy=false;}}
+ return Object.freeze({sample,reconcile,reset(){low=high=veryLow=0;},snapshot:()=>({quality,slow,changes,uncertain})});
 }
 // Event-only recovery for the existing scratch owner. No new resource allocation.
 function bindCanvasRecovery({canvas,context,owner,report=()=>{}}){

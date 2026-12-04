@@ -912,6 +912,7 @@ const CM_DECOR48=(()=>{
   if(page&&(page.planet!==p||page.images!==images)){release();blocked=false;}
   if(blocked||!healthy||!Number.isFinite(now)||!images)return;
   if(page&&page.g.isContextLost?.()){fail();return;}
+  if((page&&page.count===8)||now<next||!cmOptionalRender76())return;
   if(!page){if(now<next)return;next=now+1000;const plan=layout(images);if(!plan)return;
    // Extra surface is charged to the existing global Canvas census, never a new quality owner.
    try{if(typeof cmCanvasBytes==='function'&&cmCanvasBytes().bytes+plan.width*plan.height*4>48*1048576)return;}catch(_){return;}
@@ -1032,9 +1033,11 @@ window.drawLakeR=drawLakeR;
 let cmImagePlanet=-1,cmImagePet=null,cmSceneWarmQueue=[],cmSceneWarmAt=0;
 // Lot35: background prewarm only. Visible assets still use their original immediate demand path.
 // Share the hero loader's admission pressure; never queue or delay a required draw.
+// N76: optional prewarming shares AGM admission; demand rendering is unchanged.
+function cmOptionalRender76(){try{return !CM_COORD||typeof CM_COORD.canOptional!=='function'||CM_COORD.canOptional('A');}catch(_){return false;}}
 function cmSceneWarm(now){
   if(!cmSceneWarmQueue.length||!Number.isFinite(now)||document.hidden||mode==='cine'||mode==='tx'||(mode==='run'&&(!run||run.paused||run.done)))return;
-  if(now<cmSceneWarmAt||GFX.fpsA<45)return;
+  if(now<cmSceneWarmAt||GFX.fpsA<45||!cmOptionalRender76())return;
   let busy=cmHeroInflight;
   for(const cache of [QI,MI])for(const k in cache){if(!cache[k].complete)busy++;}
   if(busy>=6)return;
