@@ -19,8 +19,25 @@ const FAM={roche:['v_rock0','v_rock1','v_rock2','v_rock3'],fer:['v_iron0','v_iro
 for(const k of ['glace','argent','saphir','cryonite','ambre','amethyste','sporedor','luminite','obsidienne','soufre','magmatite','plasmite','ardoise','iridium','ether','neant','sable','perle','nacre','abyssite','tourbe','jade','seve','chlorite'])FAM[k]=['o_'+k];
 for(const k in FAM)NAMES.push(...FAM[k]);
 const IM={};let left=NAMES.length,READY=false,FAILED=false;
-for(const n of NAMES){const i=new Image();i.decoding='async';i.onload=()=>{if(--left===0&&!FAILED){READY=true;try{if(typeof mode!=='undefined'&&mode==='hub'&&typeof renderHub==='function')renderHub();}catch(e){}}};i.onerror=()=>{FAILED=true;};i.src=BASE+n+'.webp';IM[n]=i;}
-window.REAL={get ready(){return READY;},IM};
+/* Rév.155 (lots ChatGPT N164/N165/N166) : avant, une seule image ratée (réseau) bloquait READY pour toute la session.
+   Maintenant chaque image ratée est réessayée : 2 s, 4 s, 8 s… (60 s au plus, avec un peu de hasard), 6 essais en vol au plus,
+   et tout de suite à l'événement « online » (indice seulement : navigator.onLine n'est pas fiable, MDN). READY = toutes les images chargées. */
+/* Rév.171 : le pré-décodage des images du héros (Rév.170, cmWarm170) est retiré : sur 5 essais, 1 seul montrait le gain (62→2 décodages), les 4 autres 53–65 décodages comme sans lui (cache de décodage du navigateur vidé avant usage). */
+const RT70={wait:[],fly:0,fails:0};
+function load70(n,k){const i=new Image();i.decoding='async';IM[n]=i;let fin=false;
+  /* Rév.160 (lot ChatGPT N167, vérifié dans le jeu) : une requête bloquée, sans réponse ni erreur, n'était jamais relancée → délai maximal 20 s par tentative */
+  const fail=()=>{if(fin)return;fin=true;clearTimeout(to);i.onload=i.onerror=null;try{i.removeAttribute('src');}catch(e){}if(k)RT70.fly--;FAILED=true;RT70.fails++;RT70.wait.push([n,k+1,Date.now()+Math.min(60000,2000*2**Math.min(k,5))*(.75+Math.random()*.5)]);rt70Pump();};
+  const to=setTimeout(fail,20000);
+  i.onload=()=>{if(fin)return;fin=true;clearTimeout(to);if(k)RT70.fly--;if(--left===0){READY=true;FAILED=false;try{if(typeof mode!=='undefined'&&mode==='hub'&&typeof renderHub==='function')renderHub();}catch(e){}}rt70Pump();};
+  i.onerror=fail;
+  i.src=BASE+n+'.webp';}
+let rt70T=0;
+function rt70Pump(){clearTimeout(rt70T);if(!RT70.wait.length)return;const now=Date.now();let soon=Infinity;
+  for(let j=0;j<RT70.wait.length&&RT70.fly<6;){const w=RT70.wait[j];if(w[2]<=now){RT70.wait.splice(j,1);RT70.fly++;load70(w[0],w[1]);}else{soon=Math.min(soon,w[2]);j++;}}
+  if(RT70.wait.length&&soon<Infinity)rt70T=setTimeout(rt70Pump,Math.max(200,soon-now));}
+window.addEventListener('online',()=>{for(const w of RT70.wait)w[2]=0;rt70Pump();});
+for(const n of NAMES)load70(n,0);
+window.REAL={get ready(){return READY;},IM,RT70};
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,x)=>a+(b-a)*x;
 const EIO=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2,EIN3=x=>x*x*x,EOUT=x=>1-(1-x)*(1-x);
@@ -52,11 +69,11 @@ function cmSkinRoom(pixels){if(!Number.isFinite(pixels)||pixels<=0||pixels>2*104
 function skinImg(name,skinId){
   cmTrimSkins();
   const im=IM[name];if(!skinId||skinId==='nasa'||!im||!im.width)return im;
-  const key=name+'|'+skinId;if(SKC[key]!==undefined){const cached=SKC[key];if(!cached)return im;if(cmSurfaceReady(cached))return cached;delete SKC[key];cmRetireSurface(cached);}
+  const key=name+'|'+skinId;if(SKC[key]!==undefined){const cached=SKC[key];if(typeof cached==='number'){if(performance.now()<cached)return im;delete SKC[key];}else{if(cmStaticReady164(cached))return cached;delete SKC[key];cmRetireSurface(cached);}}
   let sk=null;try{sk=SKINS.find(z=>z.id===skinId);}catch(e){}
   if(!sk||!cmSkinRoom(im.width*im.height))return im;
   let c=null;try{
-    c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.drawImage(im,0,0);
+    c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');if(!g||g.isContextLost?.())throw Error('skin context unavailable');g.drawImage(im,0,0);
     const d=g.getImageData(0,0,c.width,c.height),a=d.data,S1=hexRGB(sk.suit),A1=hexRGB(sk.acc);
     for(let i=0;i<a.length;i+=4){if(a[i+3]<8)continue;const r=a[i],gg=a[i+1],b=a[i+2],mx=Math.max(r,gg,b),mn=Math.min(r,gg,b),v=mx/255,s=mx?(mx-mn)/mx:0;
       let h=0;if(mx!==mn){if(mx===r)h=((gg-b)/(mx-mn))%6;else if(mx===gg)h=(b-r)/(mx-mn)+2;else h=(r-gg)/(mx-mn)+4;h*=60;if(h<0)h+=360;}
@@ -65,8 +82,8 @@ function skinImg(name,skinId){
       else if(h>4&&h<42&&s>.38&&v>.25){T=A1;w=clamp((s-.38)/.15,0,1);}                  // plaques orange
       if(!T)continue;const L=(r*.3+gg*.59+b*.11)/255,f=Math.min(1.6,L/.78);
       a[i]=lerp(r,clamp(T[0]*f,0,255),w);a[i+1]=lerp(gg,clamp(T[1]*f,0,255),w);a[i+2]=lerp(b,clamp(T[2]*f,0,255),w);}
-    g.putImageData(d,0,0);SKC[key]=c;return c;
-  }catch(e){if(c){c.width=0;c.height=0;}SKC[key]=null;return im;}
+    g.putImageData(d,0,0);cmStaticWatch164(c,g);SKC[key]=c;return c;
+  }catch(e){if(c){c.width=0;c.height=0;}SKC[key]=performance.now()+1000;return im;}
 }
 
 /* ---------- 4. animation : ressorts + images clés ---------- */
@@ -222,14 +239,17 @@ const HFN=Object.keys(HF).filter(k=>k!=='ref');
 const cmHeroGroups={common:{names:HFN.filter(n=>/^[PF]\d+$/.test(n))},modern:{names:HFN.filter(n=>n.includes('_'))},legacy:{names:HFN.filter(n=>/^[ABWID]\d+$/.test(n))}};
 // Lot33: bound outstanding hero image requests. No new timer or image owner.
 const CM_HERO_INFLIGHT_MAX=6;let cmHeroInflight=0,cmHeroPumping=false,cmHeroPreferred=cmHeroGroups.modern,cmHeroOnlineP6=0;
+// N208: each request owns one slot, including timeouts and late events.
 function cmHeroLoad(g,n){
-  let i=null,done=false;const onlineAtStart=cmHeroOnlineP6;cmHeroInflight++;
-  const settle=ok=>{if(done)return;done=true;if(i)i.onload=i.onerror=null;cmHeroInflight--;
-    if(ok)g.left--;else if(onlineAtStart!==cmHeroOnlineP6)g.retry.push(n);else g.failed.add(n);cmHeroPump();};
-  try{const key='h_'+n,old=IM[key];i=new Image();i.decoding='async';IM[key]=i;
+  let i=null,done=false,to=0;const key='h_'+n,onlineAtStart=cmHeroOnlineP6;cmHeroInflight++;
+  const settle=ok=>{if(done)return;done=true;clearTimeout(to);if(i)i.onload=i.onerror=null;cmHeroInflight--;
+    if(ok){g.left--;}else{if(i&&IM[key]===i){delete IM[key];try{i.removeAttribute('src');}catch(e){}}
+      if(onlineAtStart!==cmHeroOnlineP6)g.retry.push(n);else g.failed.add(n);}cmHeroPump();};
+  try{const old=IM[key];i=new Image();i.decoding='async';IM[key]=i;
     if(old instanceof HTMLImageElement)cmDropSceneImage(old);
-    i.onload=()=>settle(true);i.onerror=()=>settle(false);i.src=BASE+key+'.webp';
-  }catch(e){if(i)cmDropSceneImage(i);settle(false);}
+    i.onload=()=>settle(true);i.onerror=()=>settle(false);
+    to=setTimeout(()=>settle(!!(i.complete&&i.naturalWidth)),20000);i.src=BASE+key+'.webp';
+  }catch(e){settle(false);}
 }
 function cmHeroPump(){
   if(cmHeroPumping)return;cmHeroPumping=true;
@@ -273,13 +293,50 @@ function mineDir(a,isPl){const tg=isPl&&a.swing>0&&a.swingAim?a.swingAim:isPl&&t
 const HF_BACK=Array.from({length:15},(_,i)=>'B'+String(i).padStart(2,'0'));const HF_IDLE=Array.from({length:24},(_,i)=>'I'+String(i).padStart(2,'0'));
 function hfMine(p){return p<.15?'A25':p<.30?'A21':p<.42?'A20':p<.50?'A22':p<.62?'A23':p<.80?'A24':'A25';}
 const HTOOL={"A20": [22, 65, 0.22], "A21": [28, 75, 0.16], "A22": [221, 185, -2.85], "A23": [217, 180, -2.97], "A25": [218, 178, -2.9], "W00": [130.0, 185.0, -2.854], "W01": [136.8, 175.9, -2.909], "W02": [142.6, 165.7, -3.041], "W03": [148.9, 157.5, -3.085], "W04": [152.3, 153.4, 3.085], "W05": [154.9, 155.8, 3.068], "W06": [149.0, 157.8, 3.096], "W07": [141.6, 160.7, -3.081], "W08": [132.6, 163.7, -3.048], "W09": [127.0, 167.6, -3.009], "W10": [125.3, 173.7, -2.915], "W11": [123.6, 176.7, 2.7], "W12": [126.9, 167.5, 3.051], "W13": [129.2, 172.1, -3.075], "W14": [134.6, 169.1, 2.537], "B00": [150.9, 187.1, -3.036], "B01": [159.6, 173.3, -3.059], "B02": [167.6, 158.8, 3.046], "B03": [171.8, 148.3, 2.865], "B04": [172.6, 156.7, 2.946], "B05": [173.8, 155.8, 2.91], "B06": [172.1, 144.8, 2.721], "B07": [168.0, 151.2, 2.862], "B08": [159.6, 169.2, -3.05], "B09": [154.3, 161.9, 3.074], "B10": [145.6, 171.9, -3.061], "B11": [138.2, 182.0, -3.027], "B12": [139.4, 191.9, -2.9], "B13": [140.5, 198.2, -2.876], "B14": [144.2, 198.4, -2.875], "I00": [206.1, 202.0, -2.527], "I01": [208.7, 212.1, -2.477], "I02": [209.6, 208.3, -2.501], "I03": [210.2, 205.5, -2.521], "I04": [209.7, 200.9, -2.561], "I05": [210.0, 195.9, -2.647], "I06": [209.7, 191.9, -2.679], "I07": [208.2, 188.1, -2.709], "I08": [208.0, 185.7, -2.746], "I09": [207.4, 183.8, -2.76], "I10": [207.3, 182.7, -2.819], "I11": [207.4, 182.8, -2.825], "I12": [207.5, 182.4, -2.84], "I13": [208.3, 183.1, -2.838], "I14": [209.1, 184.4, -2.831], "I15": [210.0, 185.4, -2.824], "I16": [211.1, 186.3, -2.825], "I17": [211.9, 188.0, -2.817], "I18": [212.0, 189.5, -2.754], "I19": [211.3, 190.6, -2.741], "I20": [211.1, 191.8, -2.729], "I21": [210.9, 194.0, -2.702], "I22": [210.2, 196.5, -2.679], "I23": [209.1, 199.4, -2.651], "P00": [184.0, 150.1, 2.857], "P01": [183.8, 145.3, 2.791], "P02": [183.5, 140.6, 2.727], "P03": [180.2, 148.8, 2.723], "P04": [170.9, 158.7, 2.781], "P05": [154.7, 173.0, 2.931], "P06": [143.5, 182.3, 3.074], "P07": [137.5, 186.8, -3.105], "P08": [124.1, 189.1, -2.962], "P09": [113.7, 189.1, -2.85], "P10": [107.7, 190.3, -2.778], "P11": [105.9, 192.8, -2.756], "P12": [107.3, 192.8, -2.778], "P13": [114.0, 189.1, -2.884], "P14": [149.0, 169.6, 3.085], "F00": [50.7, 228.6, -1.831], "F01": [56.1, 215.3, -1.968], "F02": [53.0, 212.7, -1.889], "F03": [39.7, 209.9, -2.03], "F04": [33.3, 212.0, -1.931], "F05": [40.7, 214.4, -2.052], "F06": [39.1, 216.0, -1.982], "F07": [29.9, 219.3, -1.762], "F08": [2.8, 215.3, -1.059], "F09": [8.1, 213.0, -1.1], "F10": [15.3, 213.1, -1.182], "F11": [15.8, 211.6, -1.193], "F12": [17.3, 209.3, -1.154], "F13": [19.3, 208.4, -1.197], "F14": [14.9, 206.4, -1.103], "D00": [147.7, 104.6, 1.818], "D01": [145.1, 101.5, 1.767], "D02": [145.8, 104.1, 1.781], "D03": [152.3, 104.5, 1.81], "D04": [159.4, 106.8, 1.953], "D05": [157.4, 128.3, 2.126], "D06": [165.4, 134.4, 2.387], "D07": [172.0, 136.1, 2.432], "D08": [174.4, 150.5, 2.596], "D09": [176.2, 156.1, 2.663], "D10": [176.6, 156.8, 2.68], "D11": [172.0, 155.2, 2.698], "D12": [166.4, 149.0, 2.673], "D13": [160.7, 136.1, 2.552], "D14": [154.1, 115.8, 2.287]},TOOLA={t1:[.3,.42,80],t2:[.06,.5,66],t3:[.06,.5,60],t4:[.06,.5,62],t5:[.06,.5,74],t6:[.06,.5,64]},TOOLI={};
-function toolImg(id){if(!TOOLI[id]){const i=new Image();i.decoding='async';i.src=BASE+'tool_'+id+'.webp';TOOLI[id]=i;}const i=TOOLI[id];return i.complete&&i.naturalWidth?i:null;}
-function erasedImg(n){const k='h_'+n+'_e';if(!IM[k]){const i=new Image();i.decoding='async';i.src=BASE+k+'.webp';IM[k]=i;}const i=IM[k];return i.complete&&i.naturalWidth?k:null;}
+function toolImg(id){const i=img70(TOOLI,id,BASE+'tool_'+id+'.webp');return i.complete&&i.naturalWidth?i:null;}
+function erasedImg(n){const k='h_'+n+'_e';const i=img70(IM,k,BASE+k+'.webp');return i.complete&&i.naturalWidth?k:null;}
 function cmHeroDelta58(a,st,isPl,fallback){if(!isPl||!Number.isFinite(a.travel58))return fallback;const d=Number.isFinite(st.travel58)?Math.max(0,a.travel58-st.travel58):0;st.travel58=a.travel58;return d;}
 // CORE walking selector: reuse V57's canonical sprite sequences, no duplicate tables.
 function cmCoreWalkFrame(dir,phase){const seq=HDIRP[DIRN[dir]][0];return seq[Math.floor(phase*seq.length/(2*Math.PI))%seq.length];}
 // CORE mining frame contract; V57 retains target resolution and heading.
 function cmCoreMineFrame(prefix,phase){return prefix+'_'+String(Math.min(14,Math.floor(phase*15))).padStart(2,'0');}
+/* v70 — outil en main sur les images filmées (Rév. 151).
+   Les 150 images du héros moderne (marche, minage, repos) existent aussi sans la pioche filmée (h_*_t.webp, effacée par SAM 2 + LaMa).
+   HT70[n] = [tête x,y, bout du manche x,y, main x,y, hauteur du héros] dans les pixels de l'image, ou null quand l'outil est caché.
+   Règle (leçon A24, carnet) : tant que les 150 images ne sont pas toutes chargées, ou si l'icône de l'outil manque, on dessine
+   l'image d'origine avec sa pioche — jamais le héros articulé, jamais une image à moitié prête. La pioche de base garde les images filmées. */
+/* Rév.158 : 36 points de prise ramenés sur le gant (ils tombaient sur le manche effacé, jusqu'à 49 px du corps) */
+const HT70={"r_S_00":[139.6,135.1,45.4,168.6,83.1,155.2,282,0.32],"r_S_01":[154.8,132.1,63.5,172.8,100.0,156.5,282,0.32],"r_S_02":[168.0,142.2,78.4,186.6,114.2,168.8,282,0.32],"r_S_03":[194.4,163.5,94.9,173.0,134.7,169.2,282,0.32],"r_S_04":[188.1,186.8,95.4,149.3,132.5,164.3,282,0.32],"r_S_05":[186.8,188.9,97.0,144.9,132.9,162.5,282,0.32],"r_S_06":[191.2,178.5,94.4,153.6,133.1,163.6,282,0.32],"r_S_07":[190.0,177.6,92.8,154.2,131.7,163.6,282,0.32],"r_S_08":[191.2,178.5,94.4,153.6,133.1,163.6,282,0.32],"r_S_09":[186.8,188.9,97.0,144.9,132.9,162.5,282,0.32],"r_S_10":[188.1,186.8,95.4,149.3,132.5,164.3,282,0.32],"r_S_11":[194.4,163.5,94.9,173.0,134.7,169.2,282,0.32],"r_S_12":[167.5,142.2,82.9,195.5,116.7,174.2,282,0.32],"r_S_13":[140.2,138.1,48.2,177.1,85.0,161.5,282,0.32],"r_S_14":[139.6,135.1,45.4,168.6,83.1,155.2,282,0.32],"p_S_00":[194.5,159.0,211.8,216.5,211.8,216.5,282],"p_S_01":[166.9,143.4,202.4,191.7,202.4,191.7,283],"p_S_02":[152.0,136.2,196.8,176.2,196.8,176.2,290],"p_S_03":[150.5,136.4,196.7,174.6,196.7,174.6,312],"p_S_04":[149.4,137.9,200.9,168.6,200.9,168.6,314],"p_S_05":[157.8,139.8,211.1,167.3,211.1,167.3,314],"p_S_06":[167.3,140.3,217.9,172.5,217.9,172.5,314],"p_S_07":[169.4,140.4,218.8,174.5,218.8,174.5,306],"p_S_08":[282.1,191.8,222.4,197.8,222.4,197.8,275],"p_S_09":[274.7,202.6,228.9,241.3,228.9,241.3,273],"p_S_10":[292.2,194.7,246.9,233.9,247.0,247.0,273],"p_S_11":[308.0,184.8,264.8,226.4,248.6,242.4,273],"p_S_12":[342.8,216.5,282.8,219.0,246.2,234.8,279],"p_S_13":[334.4,188.4,282.8,219.0,249.3,238.0,279],"p_S_14":[305.3,163.3,282.8,219.0,233.1,230.4,279],"p_SE_00":[302.8,241.4,249.0,268.0,236.0,268.0,271],"p_SE_01":[271.0,196.0,240.6,247.7,234.0,248.1,271],"p_SE_02":[229.2,167.5,232.2,227.5,232.2,227.5,271],"p_SE_03":[188.4,158.8,223.8,207.2,223.8,207.2,277],"p_SE_04":[170.1,145.8,198.5,198.6,198.5,198.6,281],"p_SE_05":[168.3,145.1,199.2,196.5,199.2,196.5,300],"p_SE_06":[163.5,143.7,201.4,190.2,201.4,190.2,306],"p_SE_07":[159.4,143.4,203.6,183.9,203.6,183.9,306],"p_SE_08":[158.2,143.4,204.4,181.8,204.4,181.8,304],"p_SE_09":[227.1,145.9,208.2,202.9,208.2,202.9,275],"p_SE_10":[275.9,248.6,216.0,245.0,216.0,245.0,270],"p_SE_11":[277.8,282.0,220.0,265.9,220.0,265.9,269],"p_SE_12":[277.8,282.8,220.3,265.7,220.3,265.7,268],"p_SE_13":[277.9,282.7,220.7,264.4,220.7,264.4,269],"p_SE_14":[278.4,280.1,220.9,263.0,220.9,263.0,270],"p_E_00":[283.0,259.0,223.7,267.9,226.8,261.2,269],"p_E_01":[265.1,251.9,211.3,278.3,211.3,278.3,272],"p_E_02":[254.1,226.7,218.8,275.2,218.8,275.2,275],"p_E_03":[242.6,182.5,240.1,242.4,232.5,235.7,277],"p_E_04":[203.4,148.9,238.6,197.5,238.6,197.5,306],"p_E_05":[160.9,133.2,212.3,164.2,212.3,164.2,306],"p_E_06":[135.3,110.5,179.8,150.8,179.8,150.8,306],"p_E_07":[168.1,101.0,181.8,159.4,181.8,159.4,306],"p_E_08":[224.0,140.7,223.8,200.7,223.8,200.7,306],"p_E_09":[272.6,195.4,228.8,236.3,235.3,228.5,306],"p_E_10":[280.0,233.6,233.8,272.0,222.1,276.8,269],"p_E_11":[293.5,275.9,233.7,271.4,233.7,271.4,266],"p_E_12":[293.1,275.1,233.4,270.1,233.4,270.1,266],"p_E_13":[293.0,270.9,233.1,268.4,233.1,268.4,268],"p_E_14":[293.0,266.2,233.0,266.2,233.0,266.2,271],"p_N_00":[292.3,183.6,233.2,194.2,233.2,194.2,286],"p_N_01":[288.8,171.9,233.2,194.2,233.2,194.2,286],"p_N_02":[251.9,137.5,233.7,194.7,233.7,194.7,287],"p_N_03":[249.0,137.2,234.9,195.5,234.9,195.5,300],"p_N_04":[247.6,137.2,235.4,196.0,235.4,196.0,311],"p_N_05":[249.6,138.2,240.3,197.4,240.3,197.4,310],"p_N_06":[259.0,158.3,236.1,213.8,232.2,205.2,295],"p_N_07":[270.3,219.8,214.4,241.6,214.4,241.6,279],"p_N_08":[261.9,252.1,201.9,254.6,201.9,254.6,277],"p_N_09":[262.8,253.4,202.8,253.7,202.8,253.7,276],"p_N_10":[260.6,258.1,201.2,249.4,201.2,249.4,275],"p_N_11":[254.3,262.2,196.6,245.8,196.6,245.8,276],"p_N_12":[254.2,264.3,196.5,247.7,196.5,247.7,278],"p_N_13":[257.0,266.0,198.9,251.0,198.9,251.0,278],"p_N_14":[257.5,267.0,199.3,252.5,199.3,252.5,275],"P00":[142.3,178.7,82.3,178.7,82.3,178.7,283],"P01":[159.4,164.5,100.3,174.5,100.3,174.5,284],"P02":[167.3,163.0,108.3,173.9,108.3,173.9,282],"P03":[164.7,168.0,105.5,177.8,105.5,177.8,276],"P04":[158.7,176.5,98.9,181.0,98.9,181.0,273],"P05":[148.0,185.8,88.2,181.6,88.2,181.6,273],"P06":[135.3,194.0,76.3,183.0,76.3,183.0,273],"P07":[130.1,200.3,72.1,185.1,72.1,185.1,274],"P08":[128.9,202.8,72.1,183.3,72.1,183.3,287],"P09":[120.9,204.3,66.0,180.2,66.0,180.2,291],"P10":[108.2,206.8,55.1,178.8,55.1,178.8,284],"P11":[99.5,207.8,48.6,176.1,48.6,176.1,282],"P12":[103.0,209.8,53.4,176.1,53.4,176.1,287],"P13":[113.6,211.0,62.4,179.8,62.4,179.8,287],"P14":[126.1,200.9,69.5,181.1,69.5,181.1,286],"F00":[47.5,165.4,62.9,107.4,62.9,107.4,288],"F01":[49.5,170.6,65.3,112.7,65.3,112.7,299],"F02":[49.5,170.6,65.3,112.7,65.3,112.7,293],"F03":[45.3,166.3,62.5,108.8,62.5,108.8,297],"F04":[34.7,161.4,50.8,103.6,50.8,103.6,301],"F05":[26.2,163.8,36.0,104.6,36.0,104.6,294],"F06":[24.0,166.7,30.0,107.0,37.0,107.0,291],"F07":[24.0,166.7,30.0,107.0,43.9,111.6,290],"F08":[25.3,163.5,32.4,103.9,38.2,96.4,288],"F09":[29.1,152.4,39.1,93.3,39.1,93.3,293],"F10":[32.9,141.2,45.8,82.6,45.8,82.6,288],"F11":[34.2,136.5,47.8,78.0,47.8,78.0,294],"F12":[34.1,133.6,47.1,75.0,47.1,75.0,294],"F13":[36.0,137.3,49.1,78.7,49.1,78.7,291],"F14":[41.8,151.4,56.0,93.1,56.0,93.1,287],"m_SE_00":[166.4,174.6,107.0,183.1,107.0,183.1,282],"m_SE_01":[164.3,151.8,124.1,196.3,115.0,195.9,284],"m_SE_02":[166.6,148.5,129.3,195.5,116.0,196.1,285],"m_SE_03":[164.9,141.6,131.3,191.3,113.0,191.0,283],"m_SE_04":[172.5,148.8,121.8,180.8,109.0,181.0,284],"m_SE_05":[182.4,143.0,129.4,171.0,131.2,149.0,291],"m_SE_06":[189.5,130.2,145.0,170.5,141.5,158.1,288],"m_SE_07":[187.9,128.0,145.7,170.7,139.5,148.1,286],"m_SE_08":[188.8,128.8,145.4,170.3,145.4,170.3,290],"m_SE_09":[190.7,133.4,142.8,169.5,142.8,169.5,290],"m_SE_10":[191.2,138.4,139.8,169.3,139.8,169.3,290],"m_SE_11":[190.9,139.4,139.0,169.5,121.7,149.5,291],"m_SE_12":[196.6,189.9,139.3,171.8,123.0,175.4,291],"m_SE_13":[186.8,211.3,139.7,174.1,117.1,165.3,284],"m_SE_14":[169.3,172.4,109.3,172.9,109.3,172.9,283],"m_NE_00":[164.9,191.7,104.9,189.2,104.9,189.2,282],"m_NE_01":[164.5,187.6,104.6,185.9,104.6,185.9,281],"m_NE_02":[162.1,191.5,102.3,187.2,102.3,187.2,275],"m_NE_03":[157.6,200.4,98.4,190.8,98.4,190.8,273],"m_NE_04":[152.7,209.3,94.5,194.4,94.5,194.4,271],"m_NE_05":[150.7,209.5,92.4,195.5,92.4,195.5,272],"m_NE_06":[147.9,202.4,88.4,195.1,88.4,195.1,275],"m_NE_07":[152.1,192.6,92.1,192.7,92.1,192.7,281],"m_NE_08":[163.9,186.2,104.0,189.3,104.0,189.3,283],"m_NE_09":[165.5,187.4,105.5,188.7,105.5,188.7,282],"m_NE_10":[157.6,193.7,97.7,189.9,97.7,189.9,277],"m_NE_11":[149.1,201.9,89.8,192.3,89.8,192.3,275],"m_NE_12":[147.2,210.4,88.3,198.8,88.3,198.8,272],"m_NE_13":[153.4,214.7,94.3,204.3,94.3,204.3,273],"m_NE_14":[160.3,206.1,100.8,198.9,100.8,198.9,277],"m_N_00":[162.8,202.1,168.0,142.3,158.3,135.9,283],"m_N_01":[163.6,203.1,166.6,143.2,166.6,143.2,283],"m_N_02":[164.3,204.0,165.2,144.0,165.2,144.0,283],"m_N_03":[165.1,204.9,163.8,144.9,163.8,144.9,283],"m_N_04":[165.8,205.6,162.5,145.7,155.0,146.1,283],"m_N_05":[166.6,206.3,161.1,146.6,154.0,147.2,283],"m_N_06":[167.4,207.0,159.7,147.4,159.7,147.4,283],"m_N_07":[168.1,207.5,158.3,148.3,151.0,147.9,280],"m_N_08":[168.5,213.8,161.5,154.2,151.0,155.2,286],"m_N_09":[168.0,223.7,165.8,163.8,151.0,164.0,292],"m_N_10":[167.7,231.2,168.5,171.2,151.0,171.0,293],"m_N_11":[169.5,234.0,170.5,174.0,152.0,174.0,289],"m_N_12":[173.4,231.5,171.5,171.5,155.0,172.1,290],"m_N_13":[174.4,223.7,171.0,163.8,157.1,167.5,291],"m_N_14":[168.7,211.5,169.5,151.5,158.0,153.3,276]};
+/* [icône, prise, pointe, pistolet?, diagonale visible de l'icône]. Taille FIXE par rapport au héros (285 px de haut dans les images) :
+   150 px de diagonale pour les outils longs (taille de la pioche filmée entière), 88 px pour les outils pistolet. Seul l'angle suit le geste. */
+const TK70={t1:['pioche_b',[34,113],[64,22],0,144.2],t2:['foreuse',[81,72],[9,43],1,157.7],t3:['marteau_b',[32,114],[66,20],0,133.6],t4:['blaster',[97,90],[8,60],1,148.3],t5:['chalumeau_b',[72,75],[14,9],1,150.9],t6:['blaster_v',[90,90],[10,65],1,150.2]};
+// N208: reconnect retries failed frames only; live requests retain their ownership.
+const HTQ70={started:false,next:0,busy:0,ok:0,failed:new Set(),retry:[],pumping:false,names:Object.keys(HT70),ico:{}};
+function ht70Pump(){if(HTQ70.pumping)return;HTQ70.pumping=true;
+  try{while(HTQ70.busy<4&&(HTQ70.retry.length||HTQ70.next<HTQ70.names.length)){
+    const n=HTQ70.retry.length?HTQ70.retry.shift():HTQ70.names[HTQ70.next++],k='h_'+n+'_t';
+    if(IM[k]&&IM[k].complete&&IM[k].naturalWidth){HTQ70.ok++;continue;}
+    let i=null,done=false,to=0;const onlineAtStart=cmHeroOnlineP6;HTQ70.busy++;
+    const settle=ok=>{if(done)return;done=true;clearTimeout(to);if(i)i.onload=i.onerror=null;HTQ70.busy--;
+      if(ok){HTQ70.ok++;}else{if(i&&IM[k]===i){delete IM[k];try{i.removeAttribute('src');}catch(e){}}
+        if(onlineAtStart!==cmHeroOnlineP6)HTQ70.retry.push(n);else HTQ70.failed.add(n);}ht70Pump();};
+    try{i=new Image();i.decoding='async';IM[k]=i;i.onload=()=>settle(true);i.onerror=()=>settle(false);
+      to=setTimeout(()=>settle(!!(i.complete&&i.naturalWidth)),20000);i.src=BASE+k+'.webp';}catch(e){settle(false);}
+  }}finally{HTQ70.pumping=false;}}
+function ht70Ready(){if(!HTQ70.started){HTQ70.started=true;ht70Pump();}return HTQ70.ok===HTQ70.names.length&&HTQ70.failed.size===0;}
+window.addEventListener('online',()=>{if(!HTQ70.started)return;for(const n of HTQ70.failed)HTQ70.retry.push(n);HTQ70.failed.clear();ht70Pump();});
+/* Rév.155 (N164 B) : une image d'outil ratée était gardée en cache pour toujours. img70 la recrée après 2 s, 4 s, 8 s… (60 s max). */
+function img70(C,k,src){let i=C[k];if(i&&i._e70&&Date.now()>=i._n70){const e=i._e70;i=null;C[k]=null;i=mk70(C,k,src);i._t70=e;}if(!i)i=mk70(C,k,src);return i;}
+function mk70(C,k,src){const i=new Image();i.decoding='async';i._t70=0;const err=()=>{if(i._e70)return;clearTimeout(i._to70);i.onerror=i.onload=null;i._e70=(i._t70||0)+1;i._n70=Date.now()+Math.min(60000,2000*2**Math.min(i._e70-1,5));};i.onerror=err;i.onload=()=>clearTimeout(i._to70);i._to70=setTimeout(()=>{if(!(i.complete&&i.naturalWidth))err();},20000);/* Rév.160 : requête bloquée = échec après 20 s */i.src=src;C[k]=i;return i;}
+window.REAL.img70=img70;/* diagnostic des tests */
+window.addEventListener('online',()=>{for(const C of [TOOLI,IM,HTQ70.ico])for(const k in C){const i=C[k];if(i&&i._e70)i._n70=0;}});
+function ico70(f){const i=img70(HTQ70.ico,f,BASE+'outils/'+f+'.webp');return i.complete&&i.naturalWidth?i:null;}
+function drawTool70(sp,K,ti,m,q){const g0=K[1],t0=K[2],fr=sp.length>7?sp[7]:0;let vx=t0[0]-g0[0],vy=t0[1]-g0[1];const gx=g0[0]+vx*fr,gy=g0[1]+vy*fr; /* fr : la main tient l'outil plus haut sur le manche (repos) */const Li=Math.hypot(vx,vy)||1;
+  const hx=sp[0],hy=sp[1],bx=sp[4],by=sp[5],dx=hx-sp[2],dy=hy-sp[3];let ang,flip=false;const s=(K[3]?88:150)/K[4];
+  if(K[3]){flip=dx>0;if(flip)vx=-vx;let va=Math.atan2(dy,Math.abs(dx));va=Math.max(-.61,Math.min(.61,va));const tx=Math.cos(va)*(flip?1:-1),ty=Math.sin(va);ang=Math.atan2(ty,tx)-Math.atan2(vy,vx);}
+  else ang=Math.atan2(dy,dx)-Math.atan2(vy,vx);
+  if(!Number.isFinite(s)||!Number.isFinite(ang))return;
+  cx.save();try{cx.translate((bx-m[0])*q,(by-m[1])*q);cx.rotate(ang);cx.scale(s,s);if(flip)cx.scale(-1,1);cx.drawImage(ti,-gx,-gy,ti.width*128/ti.naturalWidth,ti.height*128/ti.naturalHeight);}finally{cx.restore();}}
 function drawHeroF(a,t,skinId,scale){
   const k=scale||TW/60,targetH=(scale?52:62)*k*1.08,u=targetH/HF.ref;
   const s0=a.sx!==undefined?[a.sx,a.sy]:iso(a.x,a.y);
@@ -318,7 +375,8 @@ function drawHeroF(a,t,skinId,scale){
   // Lot63 (mode HERO_OLD seulement) : A24 n’a pas d’ancrage d’outil ; v53.2 : le héros de référence n’échange jamais son outil.
   const tid=tool.id||'pioche';if(!NP&&tid!=='pioche'&&n==='A24')n='A25';
   const ti=!NP&&tid!=='pioche'&&HTOOL[n]?toolImg(tid):null,swap=ti&&erasedImg(n);if(!NP&&tid!=='pioche'&&!swap)return false;
-  const im=skinImg(swap?('h_'+n+'_e'):('h_'+n),skinId);if(!im||!im.width)return false;
+  let t70=null;if(NP&&tid!=='pioche'&&TK70[tid]&&Object.prototype.hasOwnProperty.call(HT70,n)&&ht70Ready()){const sp=HT70[n],ti=sp?ico70(TK70[tid][0]):null;if(!sp||ti)t70={sp,ti,K:TK70[tid]};}
+  const im=skinImg(t70?('h_'+n+'_t'):swap?('h_'+n+'_e'):('h_'+n),skinId);if(!im||!im.width)return false;
   const hover=jet?(14+3*Math.sin(t*3.1))*k/2.2:0,breath=(!moving&&swingP<0)?Math.sin(t*2.3)*.6:0;
   const face=faceO||((a.face||1)>=0?1:-1);
   cx.save();try{cx.translate(s0[0],s0[1]);cx.globalAlpha*=a.alpha===undefined?1:a.alpha;
@@ -328,7 +386,10 @@ function drawHeroF(a,t,skinId,scale){
   if(jet){for(const dx of [-24,-8]){const fl=moving?1:.55,len=(70+26*Math.sin(t*31+dx))*fl,x0=dx*(st.up?-1:1),y0=-150;
     const fg=cx.createLinearGradient(0,y0,0,y0+len);fg.addColorStop(0,'rgba(190,240,255,.95)');fg.addColorStop(.35,'rgba(90,170,255,.8)');fg.addColorStop(1,'rgba(60,90,255,0)');
     cx.fillStyle=fg;cx.beginPath();cx.moveTo(x0-13,y0);cx.quadraticCurveTo(x0,y0+len*1.2,x0+13,y0);cx.fill();}}
-  const m=HF[n],q=m[2]||1;cx.drawImage(im,-m[0]*q,-m[1]*q,im.width*q,im.height*q);
+  const m=HF[n],q=m[2]||1,back70=/^(m_N|p_N|m_NE)/.test(n);/* Rév.164 : de dos, l'outil est tenu devant le héros, donc caché par son corps → dessiné avant lui */
+  if(back70&&t70&&t70.sp&&t70.ti)drawTool70(t70.sp,t70.K,t70.ti,m,q);
+  cx.drawImage(im,-m[0]*q,-m[1]*q,im.width*q,im.height*q);
+  if(!back70&&t70&&t70.sp&&t70.ti)drawTool70(t70.sp,t70.K,t70.ti,m,q);
   if(swap){const h=HTOOL[n],A=TOOLA[tid]||[.03,.5,70],tw=A[2]*q*1.25,th2=tw*ti.height/ti.width;cx.save();try{cx.translate((h[0]-m[0])*q,(h[1]-m[1])*q);
     {const L=58*q,g=cx.createLinearGradient(0,-3*q,0,3*q);cx.save();try{cx.rotate(h[2]);g.addColorStop(0,'#5b6270');g.addColorStop(.5,'#2a2e36');g.addColorStop(1,'#14161b');cx.fillStyle=g;cx.fillRect(-4*q,-3.2*q,L,6.4*q);}finally{cx.restore();}}cx.rotate(h[2]+Math.PI);if(Math.cos(h[2]+Math.PI)<0)cx.scale(1,-1);cx.drawImage(ti,-A[0]*tw,-A[1]*th2,tw,th2);}finally{cx.restore();}}
   if(typeof GL==='function'&&GL('shield')>=1&&(isPl||a.sx!==undefined)){cx.strokeStyle='rgba(111,227,255,'+(.22+.08*Math.sin(t*3))+')';cx.lineWidth=8;cx.beginPath();cx.ellipse(0,-140,110,170,0,0,7);cx.stroke();}
@@ -457,7 +518,7 @@ function cmClearDerived(cache){for(const k in cache){const c=cache[k];delete cac
 function cmLumiColor(col){return col==='127,246,255'||(typeof LUMIS!=='undefined'&&LUMIS.some(z=>z.c===col));}
 function lumiTint(col){const base=IM['lumi2'];if(!base||!base.width)return null;
   if(cmLumiSource!==base){cmClearDerived(LTC);cmLumiRetry=Object.create(null);cmLumiSource=base;}
-  if(LTC[col]){const cached=LTC[col];if(cached===base)return base;if(cmSurfaceReady(cached))return cached;delete LTC[col];cmRetireSurface(cached);}
+  if(LTC[col]){const cached=LTC[col];if(cached===base)return base;if(cmStaticReady164(cached))return cached;delete LTC[col];cmRetireSurface(cached);}
   if(!cmLumiColor(col)||performance.now()<(cmLumiRetry[col]||0))return base;
   const [tr,tg,tb]=col.split(',').map(Number);if(Math.abs(tr-127)+Math.abs(tg-246)+Math.abs(tb-255)<30)return base;
   // Only derived surfaces count here, not the original texture. Limit transient duplication too.
@@ -466,12 +527,12 @@ function lumiTint(col){const base=IM['lumi2'];if(!base||!base.width)return null;
   for(const k in LTC){if(used+pixels<=2*1048576)break;const c=LTC[k];if(c===base||!(c instanceof HTMLCanvasElement))continue;used-=c.width*c.height;delete LTC[k];cmRetireSurface(c);}
   if(used+pixels>2*1048576)return base;
   let c=null;try{
-    c=document.createElement('canvas');c.width=base.width;c.height=base.height;const g=c.getContext('2d');g.drawImage(base,0,0);
+    c=document.createElement('canvas');c.width=base.width;c.height=base.height;const g=c.getContext('2d');if(!g||g.isContextLost?.())throw Error('LUMI context unavailable');g.drawImage(base,0,0);
     const d=g.getImageData(0,0,c.width,c.height),a=d.data;
     for(let i=0;i<a.length;i+=4){if(a[i+3]<10)continue;const r=a[i],gg=a[i+1],b=a[i+2],mx=Math.max(r,gg,b),mn=Math.min(r,gg,b);
       if(b>r+25&&mx>60&&(mx-mn)/mx>.25){const L=(r*.3+gg*.59+b*.11)/200,w=Math.min(1,((mx-mn)/mx-.25)/.25);
         a[i]=r+(Math.min(255,tr*L)-r)*w;a[i+1]=gg+(Math.min(255,tg*L)-gg)*w;a[i+2]=b+(Math.min(255,tb*L)-b)*w;}}
-    g.putImageData(d,0,0);delete cmLumiRetry[col];LTC[col]=c;return c;}catch(e){if(c)cmRetireSurface(c);cmLumiRetry[col]=performance.now()+1000;return base;}}
+    g.putImageData(d,0,0);cmStaticWatch164(c,g);delete cmLumiRetry[col];LTC[col]=c;return c;}catch(e){if(c)cmRetireSurface(c);cmLumiRetry[col]=performance.now()+1000;return base;}}
 /* v70 LUMI en 3D : vue de profil quand il se déplace de côté, de dos quand il monte, de face sinon (visage dessiné). */
 const LUMIV70={side:null,back:null,px:null,py:null,pt:0,vx:0,vy:0,view:'front',hold:0};window.LUMIV70=LUMIV70;
 function lumiView70(n){const k=n==='side'?'side':'back';if(!LUMIV70[k]){const i=new Image();i.decoding='async';i.src=BASE+'lumi_'+k+'.webp';LUMIV70[k]=i;}const i=LUMIV70[k];return i.complete&&i.naturalWidth?i:null;}
@@ -901,14 +962,21 @@ function drawBossR(o,t){const im=bossImg();if(!CM_ENGINE.image(im))return false;
 const LACS={};
 /* v70 : Cristallia, Tempestia et Kronos réutilisent une série existante, recolorée une seule fois au chargement (en attendant leurs propres images). */
 const LAC_DERIVE70={7:[1,'hue-rotate(55deg) saturate(.75) brightness(1.12)'],8:[4,'hue-rotate(-62deg) saturate(.8) brightness(.98)'],9:[3,'hue-rotate(34deg) saturate(1.05) brightness(1.28)']};
-function lacDerive70(src,filter,arr,i){const out={complete:false,naturalWidth:0,width:0,height:0};
-  const done=()=>{try{const c=document.createElement('canvas');c.width=src.naturalWidth;c.height=src.naturalHeight;const g=c.getContext('2d');g.filter=filter;g.drawImage(src,0,0);
-    c.complete=true;c.naturalWidth=c.width;c.naturalHeight=c.height;arr[i]=c;}catch(e){}};
-  if(src.complete&&src.naturalWidth)done();else src.addEventListener('load',done,{once:true});return out;}
+// N163 laboratoire : une série possède huit emplacements et ses callbacks.
+function lacDerive70(src,filter,arr,i){const out={complete:false,naturalWidth:0,width:0,height:0};arr[i]=out;
+  const cancel=()=>{src.removeEventListener('load',done);src.removeEventListener('error',cancel);};out.cancel=cancel;
+  const done=()=>{cancel();if(arr[i]!==out||!src.complete||!src.naturalWidth)return;let c;try{c=document.createElement('canvas');c.width=src.naturalWidth;c.height=src.naturalHeight;const g=c.getContext('2d');if(!g||g.isContextLost?.())throw Error('lake context unavailable');g.filter=filter;g.drawImage(src,0,0);
+    c.complete=true;c.naturalWidth=c.width;c.naturalHeight=c.height;arr[i]=c;}catch(e){if(c)cmRetireSurface(c);}};
+  if(src.complete&&src.naturalWidth)done();else{src.addEventListener('load',done,{once:true});src.addEventListener('error',cancel,{once:true});}}
 function lacSet(p){const dv=LAC_DERIVE70[p];if(!dv&&(p<1||p>6))return null;if(!LACS[p]){LACS[p]=[];
-  if(dv){const base=lacSet(dv[0]);for(let i=0;i<8;i++)LACS[p].push(lacDerive70(base[i],dv[1],LACS[p],i));}
+  if(dv){const base=lacSet(dv[0]);for(let i=0;i<8;i++)lacDerive70(base[i],dv[1],LACS[p],i);}
   else for(let i=0;i<8;i++){const im=new Image();im.decoding='async';im.src=BASE+'lac'+p+'_'+i+'.webp';LACS[p].push(im);}}
   return LACS[p];}
+function lacRelease70(p){const a=LACS[p];if(!a)return;delete LACS[p];for(let i=0;i<a.length;i++){const im=a[i];a[i]=null;if(!im)continue;if(im.cancel)im.cancel();else if(im instanceof HTMLCanvasElement)cmRetireSurface(im);else cmDropSceneImage(im);}a.length=0;}
+function lacScope70(p){const source=LAC_DERIVE70[p]?.[0];const stale=n=>Number(n)!==p&&Number(n)!==source;
+  // Invalidate derived callbacks before retiring source images.
+  for(const n in LACS)if(LAC_DERIVE70[n]&&stale(n))lacRelease70(n);
+  for(const n in LACS)if(stale(n))lacRelease70(n);}
 // Lot48: optional single-page atlas for the eight lake animation frames.
 // This owner never schedules a frame, changes animation time, or changes quality.
 const CM_DECOR48=(()=>{
@@ -1086,7 +1154,7 @@ function cmSceneImages(p){
   for(const n in DI)if(!decor.includes(n)){const im=DI[n];delete DI[n];cmDropSceneImage(im);}
   for(const n in RKI)if(!n.startsWith('rk'+p+'_')){const im=RKI[n];delete RKI[n];cmDropSceneImage(im);}
   for(const n in MI)if(!(monster&&n.startsWith(monster))&&!(companion&&n.startsWith(companion))){const im=MI[n];delete MI[n];cmDropSceneImage(im);}
-  for(const n in LACS)if(Number(n)!==p){const images=LACS[n];delete LACS[n];for(const im of images)cmDropSceneImage(im);}
+  lacScope70(p);
   for(const family of [f,pf]){if(!family)continue;const frames=new Set([...family[1],...(family===f?[family[2]]:[]),...(family[0]>=5?[0]:[])]);for(const c of frames)cmSceneWarmQueue.push([1,family[0],c]);if(pf===f)break;}
 }
 window.cmSceneImages=cmSceneImages;

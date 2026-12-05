@@ -238,7 +238,8 @@
     let list; try{ list = SEQ[kind](); }catch(e){ console.error(e); return ORIG_PLAY.apply(this, arguments); }
     const box = document.getElementById('cine'), sub = document.getElementById('sub'), skip = document.getElementById('skip');
     const mk = () => { const v = document.createElement('video'); v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto';
-      v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;z-index:0;opacity:0'; box.insertBefore(v, box.firstChild); return v; };
+      /* Rév.170 : contain au lieu de cover — sur les écrans très allongés (19,5:9), cover coupait ~18 % de la largeur des vidéos 9:16 ; on voit maintenant l'image entière, bandes noires en haut et en bas. */
+      v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:0;opacity:0'; box.insertBefore(v, box.firstChild); return v; };
     const els = [mk(), mk()];
     sub.style.zIndex = 3; skip.style.zIndex = 4; sub.style.opacity = 0; sub.innerHTML = '';
     let idx = -1, cur = null, nxt = null, forced = false, raf = 0, ended = false, lastLine = -1;

@@ -339,7 +339,8 @@ function createCoordinatedAGM({coordinationClock=()=>performance.now(),trimCoold
  function signal(source,code,revision){const i=sources.indexOf(source),j=codes.indexOf(code);if(i<0||j<0||(Object.hasOwn(roles,code)&&!roles[code].includes(source)))return false;
   const group=Object.hasOwn(stateGroup,code)?stateGroup[code]:null;
   if(revision!==undefined&&(!group||!Number.isSafeInteger(revision)||revision<0))return false;
-  if(group&&latest.has(group)&&(revision===undefined||revision<=latest.get(group))){staleReports=sat(staleReports);return false;}
+  const previous=group?latest.get(group):undefined;
+  if(previous!==undefined&&(revision===undefined||revision<=previous)){staleReports=sat(staleReports);return false;}
   if(group&&revision!==undefined)latest.set(group,revision);
   const n=i*codes.length+j;counts[n]=sat(counts[n]);
   // Only an authoritative producer can change policy. Fault reports are observations,
