@@ -216,7 +216,7 @@ function drawHeroR(a,t,skinId,scale){
 }
 
 /* ---------- 5b. héros image par image (planches du stagiaire) ---------- */
-const HF={"ref": 280, "A20": [102.0, 296, 0.87], "A21": [124.0, 293, 0.87], "A22": [99.0, 284, 0.87], "A23": [102.0, 282, 0.87], "A24": [108.0, 286, 0.87], "A25": [106.0, 273, 0.87], "A26": [90.0, 217, 0.87], "A32": [175.0, 269, 0.87], "A33": [147.0, 289, 0.87], "W00": [88.1, 290, 1], "W01": [88.1, 290, 1], "W02": [88.1, 290, 1], "W03": [88.1, 290, 1], "W04": [88.1, 290, 1], "W05": [88.1, 290, 1], "W06": [88.1, 290, 1], "W07": [88.1, 290, 1], "W08": [88.1, 290, 1], "W09": [88.1, 290, 1], "W10": [88.1, 290, 1], "W11": [88.1, 290, 1], "W12": [88.1, 290, 1], "W13": [88.1, 290, 1], "W14": [88.1, 290, 1], "B00": [96.0, 286, 1], "B01": [96.0, 286, 1], "B02": [96.0, 286, 1], "B03": [96.0, 286, 1], "B04": [96.0, 286, 1], "B05": [96.0, 286, 1], "B06": [96.0, 286, 1], "B07": [96.0, 286, 1], "B08": [96.0, 286, 1], "B09": [96.0, 286, 1], "B10": [96.0, 286, 1], "B11": [96.0, 286, 1], "B12": [96.0, 286, 1], "B13": [96.0, 286, 1], "B14": [96.0, 286, 1], "I00": [125.3, 294, 0.82], "I01": [125.3, 294, 0.82], "I02": [125.3, 294, 0.82], "I03": [125.3, 294, 0.82], "I04": [125.3, 294, 0.82], "I05": [125.3, 294, 0.82], "I06": [125.3, 294, 0.82], "I07": [125.3, 294, 0.82], "I08": [125.3, 294, 0.82], "I09": [125.3, 294, 0.82], "I10": [125.3, 294, 0.82], "I11": [125.3, 294, 0.82], "I12": [125.3, 294, 0.82], "I13": [125.3, 294, 0.82], "I14": [125.3, 294, 0.82], "I15": [125.3, 294, 0.82], "I16": [125.3, 294, 0.82], "I17": [125.3, 294, 0.82], "I18": [125.3, 294, 0.82], "I19": [125.3, 294, 0.82], "I20": [125.3, 294, 0.82], "I21": [125.3, 294, 0.82], "I22": [125.3, 294, 0.82], "I23": [125.3, 294, 0.82], "P00": [83.6, 293, 1], "P01": [83.6, 293, 1], "P02": [83.6, 293, 1], "P03": [83.6, 293, 1], "P04": [83.6, 293, 1], "P05": [83.6, 293, 1], "P06": [83.6, 293, 1], "P07": [83.6, 293, 1], "P08": [83.6, 293, 1], "P09": [83.6, 293, 1], "P10": [83.6, 293, 1], "P11": [83.6, 293, 1], "P12": [83.6, 293, 1], "P13": [83.6, 293, 1], "P14": [83.6, 293, 1], "F00": [83.6, 303, 1], "F01": [83.6, 303, 1], "F02": [83.6, 303, 1], "F03": [83.6, 303, 1], "F04": [83.6, 303, 1], "F05": [83.6, 303, 1], "F06": [83.6, 303, 1], "F07": [83.6, 303, 1], "F08": [83.6, 303, 1], "F09": [83.6, 303, 1], "F10": [83.6, 303, 1], "F11": [83.6, 303, 1], "F12": [83.6, 303, 1], "F13": [83.6, 303, 1], "F14": [83.6, 303, 1], "D00": [71.5, 288, 1], "D01": [71.5, 288, 1], "D02": [71.5, 288, 1], "D03": [71.5, 288, 1], "D04": [71.5, 288, 1], "D05": [71.5, 288, 1], "D06": [71.5, 288, 1], "D07": [71.5, 288, 1], "D08": [71.5, 288, 1], "D09": [71.5, 288, 1], "D10": [71.5, 288, 1], "D11": [71.5, 288, 1], "D12": [71.5, 288, 1], "D13": [71.5, 288, 1], "D14": [71.5, 288, 1]};for(const [d,m] of [['m_SE',[100,300,1]],['m_NE',[100,300,1]],['m_N',[100,300,1]],['p_SE',[190,395,1]],['p_S',[190,395,1]],['p_E',[190,395,1]],['r_S',[100,300,1]]])for(let i=0;i<15;i++)HF[d+'_'+String(i).padStart(2,'0')]=m;
+const HF={"ref": 280, "A20": [102.0, 296, 0.87], "A21": [124.0, 293, 0.87], "A22": [99.0, 284, 0.87], "A23": [102.0, 282, 0.87], "A24": [108.0, 286, 0.87], "A25": [106.0, 273, 0.87], "A26": [90.0, 217, 0.87], "A32": [175.0, 269, 0.87], "A33": [147.0, 289, 0.87], "W00": [88.1, 290, 1], "W01": [88.1, 290, 1], "W02": [88.1, 290, 1], "W03": [88.1, 290, 1], "W04": [88.1, 290, 1], "W05": [88.1, 290, 1], "W06": [88.1, 290, 1], "W07": [88.1, 290, 1], "W08": [88.1, 290, 1], "W09": [88.1, 290, 1], "W10": [88.1, 290, 1], "W11": [88.1, 290, 1], "W12": [88.1, 290, 1], "W13": [88.1, 290, 1], "W14": [88.1, 290, 1], "B00": [96.0, 286, 1], "B01": [96.0, 286, 1], "B02": [96.0, 286, 1], "B03": [96.0, 286, 1], "B04": [96.0, 286, 1], "B05": [96.0, 286, 1], "B06": [96.0, 286, 1], "B07": [96.0, 286, 1], "B08": [96.0, 286, 1], "B09": [96.0, 286, 1], "B10": [96.0, 286, 1], "B11": [96.0, 286, 1], "B12": [96.0, 286, 1], "B13": [96.0, 286, 1], "B14": [96.0, 286, 1], "I00": [125.3, 294, 0.82], "I01": [125.3, 294, 0.82], "I02": [125.3, 294, 0.82], "I03": [125.3, 294, 0.82], "I04": [125.3, 294, 0.82], "I05": [125.3, 294, 0.82], "I06": [125.3, 294, 0.82], "I07": [125.3, 294, 0.82], "I08": [125.3, 294, 0.82], "I09": [125.3, 294, 0.82], "I10": [125.3, 294, 0.82], "I11": [125.3, 294, 0.82], "I12": [125.3, 294, 0.82], "I13": [125.3, 294, 0.82], "I14": [125.3, 294, 0.82], "I15": [125.3, 294, 0.82], "I16": [125.3, 294, 0.82], "I17": [125.3, 294, 0.82], "I18": [125.3, 294, 0.82], "I19": [125.3, 294, 0.82], "I20": [125.3, 294, 0.82], "I21": [125.3, 294, 0.82], "I22": [125.3, 294, 0.82], "I23": [125.3, 294, 0.82], "P00": [83.6, 293, 1], "P01": [83.6, 293, 1], "P02": [83.6, 293, 1], "P03": [83.6, 293, 1], "P04": [83.6, 293, 1], "P05": [83.6, 293, 1], "P06": [83.6, 293, 1], "P07": [83.6, 293, 1], "P08": [83.6, 293, 1], "P09": [83.6, 293, 1], "P10": [83.6, 293, 1], "P11": [83.6, 293, 1], "P12": [83.6, 293, 1], "P13": [83.6, 293, 1], "P14": [83.6, 293, 1], "F00": [83.6, 303, 1], "F01": [83.6, 303, 1], "F02": [83.6, 303, 1], "F03": [83.6, 303, 1], "F04": [83.6, 303, 1], "F05": [83.6, 303, 1], "F06": [83.6, 303, 1], "F07": [83.6, 303, 1], "F08": [83.6, 303, 1], "F09": [83.6, 303, 1], "F10": [83.6, 303, 1], "F11": [83.6, 303, 1], "F12": [83.6, 303, 1], "F13": [83.6, 303, 1], "F14": [83.6, 303, 1], "D00": [71.5, 288, 1], "D01": [71.5, 288, 1], "D02": [71.5, 288, 1], "D03": [71.5, 288, 1], "D04": [71.5, 288, 1], "D05": [71.5, 288, 1], "D06": [71.5, 288, 1], "D07": [71.5, 288, 1], "D08": [71.5, 288, 1], "D09": [71.5, 288, 1], "D10": [71.5, 288, 1], "D11": [71.5, 288, 1], "D12": [71.5, 288, 1], "D13": [71.5, 288, 1], "D14": [71.5, 288, 1]};for(const [d,m] of [['m_SE',[100,300,1]],['m_NE',[100,300,1]],['m_N',[100,300,1]],['p_N',[190,395,1]],['p_SE',[190,395,1]],['p_S',[190,395,1]],['p_E',[190,395,1]],['r_S',[100,300,1]]])for(let i=0;i<15;i++)HF[d+'_'+String(i).padStart(2,'0')]=m;
 // Prewarm only the frame families used by the current rendering mode. IM remains the sole image owner.
 const HFN=Object.keys(HF).filter(k=>k!=='ref');
 const cmHeroGroups={common:{names:HFN.filter(n=>/^[PF]\d+$/.test(n))},modern:{names:HFN.filter(n=>n.includes('_'))},legacy:{names:HFN.filter(n=>/^[ABWID]\d+$/.test(n))}};
@@ -268,7 +268,7 @@ const DIRN=['E','SE','S','SW','W','NW','N','NE'];
 const HD2=k=>Array.from({length:15},(_,i)=>k+'_'+String(i).padStart(2,'0'));
 const HDIRP={E:[HD('P'),1],W:[HD('P'),-1],S:[HD('F'),1],SE:[HD2('m_SE'),1],SW:[HD2('m_SE'),-1],N:[HD2('m_N'),1],NE:[HD2('m_NE'),1],NW:[HD2('m_NE'),-1]};
 function mineDir(a,isPl){const tg=isPl&&a.swing>0&&a.swingAim?a.swingAim:isPl&&typeof target!=='undefined'&&target&&!target.dead?target:null;
-  if(tg&&a.x!==undefined){/* Lot141: keep the original attack heading through wind-up and recovery, even after forced movement. */const locked=isPl&&a.swing>0&&tg===a.swingAim&&Number.isFinite(tg.fromX)&&Number.isFinite(tg.fromY);const p=iso(locked?tg.fromX:a.x,locked?tg.fromY:a.y),q=iso(tg.x,tg.y),dx=q[0]-p[0],dy=q[1]-p[1],f=dx<0?-1:1;if(dy>0&&Math.abs(dx)<dy*.6)return ['p_S',f];if(dy>Math.abs(dx)*.25)return ['p_SE',f];return ['p_E',f];}
+  if(tg&&a.x!==undefined){/* Lot141: keep the original attack heading through wind-up and recovery, even after forced movement. */const locked=isPl&&a.swing>0&&tg===a.swingAim&&Number.isFinite(tg.fromX)&&Number.isFinite(tg.fromY);const p=iso(locked?tg.fromX:a.x,locked?tg.fromY:a.y),q=iso(tg.x,tg.y),dx=q[0]-p[0],dy=q[1]-p[1],f=dx<0?-1:1;if(dy>0&&Math.abs(dx)<dy*.6)return ['p_S',f];if(dy>Math.abs(dx)*.25)return ['p_SE',f];if(dy<-Math.abs(dx)*.6)return ['p_N',f];return ['p_E',f];}
   return ['p_SE',(a.face||1)>=0?1:-1];}
 const HF_BACK=Array.from({length:15},(_,i)=>'B'+String(i).padStart(2,'0'));const HF_IDLE=Array.from({length:24},(_,i)=>'I'+String(i).padStart(2,'0'));
 function hfMine(p){return p<.15?'A25':p<.30?'A21':p<.42?'A20':p<.50?'A22':p<.62?'A23':p<.80?'A24':'A25';}
@@ -472,11 +472,20 @@ function lumiTint(col){const base=IM['lumi2'];if(!base||!base.width)return null;
       if(b>r+25&&mx>60&&(mx-mn)/mx>.25){const L=(r*.3+gg*.59+b*.11)/200,w=Math.min(1,((mx-mn)/mx-.25)/.25);
         a[i]=r+(Math.min(255,tr*L)-r)*w;a[i+1]=gg+(Math.min(255,tg*L)-gg)*w;a[i+2]=b+(Math.min(255,tb*L)-b)*w;}}
     g.putImageData(d,0,0);delete cmLumiRetry[col];LTC[col]=c;return c;}catch(e){if(c)cmRetireSurface(c);cmLumiRetry[col]=performance.now()+1000;return base;}}
+/* v70 LUMI en 3D : vue de profil quand il se déplace de côté, de dos quand il monte, de face sinon (visage dessiné). */
+const LUMIV70={side:null,back:null,px:null,py:null,pt:0,vx:0,vy:0,view:'front',hold:0};window.LUMIV70=LUMIV70;
+function lumiView70(n){const k=n==='side'?'side':'back';if(!LUMIV70[k]){const i=new Image();i.decoding='async';i.src=BASE+'lumi_'+k+'.webp';LUMIV70[k]=i;}const i=LUMIV70[k];return i.complete&&i.naturalWidth?i:null;}
+function lumiPick70(x,y,t){const V=LUMIV70;try{if(typeof lumi!=='undefined'&&lumi&&Number.isFinite(lumi.x)){x=(lumi.x-lumi.y)*40;y=(lumi.x+lumi.y)*20;}}catch(e){}if(V.px!==null){const dt=t-V.pt;if(dt>0&&dt<.3){const a=Math.min(1,dt*8);V.vx+=((x-V.px)/dt-V.vx)*a;V.vy+=((y-V.py)/dt-V.vy)*a;}}V.px=x;V.py=y;V.pt=t;
+  let want='front';const ax=Math.abs(V.vx),ay=Math.abs(V.vy);if(ax>45&&ax>ay*1.1)want=V.vx>0?'right':'left';else if(V.vy<-45&&ay>ax)want='back';
+  if(want!==V.view){V.hold+=1;if(V.hold>4){V.view=want;V.hold=0;}}else V.hold=0;return V.view;}
 function drawLumiR(x,y,k,t){
   let col0='127,246,255';try{col0=LC();}catch(e){}
+  try{const v=(typeof mode!=='undefined'&&mode==='run')?lumiPick70(x,y,t):'front';if(v!=='front'){const im2=lumiView70(v==='back'?'back':'side');if(im2){const h=31*k*1.15,w=im2.width*h/im2.height;
+    const g0=cx.createRadialGradient(x,y,1,x,y,18*k);g0.addColorStop(0,'rgba(120,230,255,.2)');g0.addColorStop(1,'rgba(120,230,255,0)');cx.fillStyle=g0;cx.beginPath();cx.arc(x,y,18*k,0,7);cx.fill();
+    cx.save();try{cx.translate(x,y+Math.sin(t*2.2)*1.2*k);if(v==='left')cx.scale(-1,1);cx.rotate((v==='back'?0:.08)+Math.sin(t*1.7)*.04);cx.drawImage(im2,-w/2,-h/2,w,h);}finally{cx.restore();}return;}}}catch(e){}
   const im=lumiTint(col0);if(!im||!im.width)return ORIG.drawLumiS(x,y,k,t);
   const h=31*k,w=im.width*h/im.height,kk=h/im.height;let mood='happy';
-  try{if(typeof run!=='undefined'&&run&&!run.done&&run.total&&run.t/run.total<.3)mood='worry';if(lumi&&lumi.say>0)mood='joy';}catch(e){}try{if(window.LUMIM&&performance.now()<LUMIM.until)mood=LUMIM.m;}catch(e){}
+  try{if(typeof run!=='undefined'&&run&&!run.done&&run.boss&&!run.boss.dead)mood='angry';if(typeof run!=='undefined'&&run&&!run.done&&run.total&&run.t/run.total<.3)mood='worry';if(lumi&&lumi.say>0)mood='joy';}catch(e){}try{if(window.LUMIM&&performance.now()<LUMIM.until)mood=LUMIM.m;}catch(e){}
   const g0=cx.createRadialGradient(x,y,1,x,y,18*k);g0.addColorStop(0,'rgba(120,230,255,.2)');g0.addColorStop(1,'rgba(120,230,255,0)');cx.fillStyle=g0;cx.beginPath();cx.arc(x,y,18*k,0,7);cx.fill();
   cx.save();try{cx.translate(x,y+Math.sin(t*2.2)*1.2*k);cx.rotate(Math.sin(t*1.7)*.06+(mood==='worry'?Math.sin(t*9)*.04:0));cx.drawImage(im,-w/2,-h/2,w,h);
   let col='127,246,255';try{col=LC();}catch(e){}
@@ -486,10 +495,12 @@ function drawLumiR(x,y,k,t){
   for(const sx of [-.36,.36]){const [ox,oy]=P(sx+look,-.08);
     if(mood==='joy'){cx.beginPath();cx.arc(ox,oy+.05*u,.18*u,Math.PI+.3,-.3);cx.stroke();}
     else if(mood==='wow'){cx.beginPath();cx.arc(ox,oy,.22*u,0,7);cx.stroke();cx.beginPath();cx.arc(ox,oy,.09*u,0,7);cx.fill();const sp=.5+.5*Math.sin(t*12);cx.globalAlpha*=.6+.4*sp;cx.beginPath();cx.moveTo(ox+.12*u,oy-.3*u);cx.lineTo(ox+.12*u,oy-.16*u);cx.moveTo(ox+.05*u,oy-.23*u);cx.lineTo(ox+.19*u,oy-.23*u);cx.stroke();cx.globalAlpha/=(.6+.4*sp);}
+    else if(mood==='angry'){cx.beginPath();cx.ellipse(ox,oy+.05*u,.16*u,.12*u,0,0,7);cx.fill();const [bx,by]=P(sx,-.36);cx.beginPath();cx.moveTo(bx-.2*u,by+(sx<0?-.1:.1)*u);cx.lineTo(bx+.2*u,by+(sx<0?.1:-.1)*u);cx.stroke();}
+    else if(mood==='sad'){cx.beginPath();cx.arc(ox,oy-.02*u,.16*u,.3,Math.PI-.3);cx.stroke();const [bx,by]=P(sx,-.38);cx.beginPath();cx.moveTo(bx-.18*u,by+(sx<0?.08:-.08)*u);cx.lineTo(bx+.18*u,by+(sx<0?-.08:.08)*u);cx.stroke();}
     else if(mood==='worry'){cx.beginPath();cx.ellipse(ox,oy+.04*u,.15*u,.19*u,0,0,7);cx.fill();const [bx,by]=P(sx,-.42);cx.beginPath();cx.moveTo(bx-.18*u,by+(sx<0?-.06:.06)*u);cx.lineTo(bx+.18*u,by+(sx<0?.06:-.06)*u);cx.stroke();}
     else if(blink){cx.beginPath();cx.moveTo(ox-.18*u,oy);cx.lineTo(ox+.18*u,oy);cx.stroke();}
     else{cx.beginPath();cx.ellipse(ox,oy,.17*u,.21*u,0,0,7);cx.fill();}}
-  const [mx,my]=P(look,.34);cx.beginPath();if(mood==='wow'){cx.ellipse(mx,my,.1*u,.13*u,0,0,7);}else if(mood==='worry')cx.arc(mx,my+.16*u,.17*u,Math.PI+.4,-.4);else cx.arc(mx,my-.08*u,.2*u,.25,Math.PI-.25);cx.stroke();
+  const [mx,my]=P(look,.34);cx.beginPath();if(mood==='wow'){cx.ellipse(mx,my,.1*u,.13*u,0,0,7);}else if(mood==='worry'||mood==='sad')cx.arc(mx,my+.16*u,.17*u,Math.PI+.4,-.4);else if(mood==='angry'){cx.moveTo(mx-.18*u,my+.02*u);cx.lineTo(mx+.18*u,my+.02*u);}else cx.arc(mx,my-.08*u,.2*u,.25,Math.PI-.25);cx.stroke();
   }finally{cx.restore();}
 }
 
@@ -887,7 +898,17 @@ function drawBossR(o,t){const im=bossImg();if(!CM_ENGINE.image(im))return false;
   return true;}
 
 /* ---------- lac animé de Nyx Prime (planche DEV69, 8 images) ---------- */
-const LACS={};function lacSet(p){if(p<1||p>6)return null;if(!LACS[p]){LACS[p]=[];for(let i=0;i<8;i++){const im=new Image();im.decoding='async';im.src=BASE+'lac'+p+'_'+i+'.webp';LACS[p].push(im);}}return LACS[p];}
+const LACS={};
+/* v70 : Cristallia, Tempestia et Kronos réutilisent une série existante, recolorée une seule fois au chargement (en attendant leurs propres images). */
+const LAC_DERIVE70={7:[1,'hue-rotate(55deg) saturate(.75) brightness(1.12)'],8:[4,'hue-rotate(-62deg) saturate(.8) brightness(.98)'],9:[3,'hue-rotate(34deg) saturate(1.05) brightness(1.28)']};
+function lacDerive70(src,filter,arr,i){const out={complete:false,naturalWidth:0,width:0,height:0};
+  const done=()=>{try{const c=document.createElement('canvas');c.width=src.naturalWidth;c.height=src.naturalHeight;const g=c.getContext('2d');g.filter=filter;g.drawImage(src,0,0);
+    c.complete=true;c.naturalWidth=c.width;c.naturalHeight=c.height;arr[i]=c;}catch(e){}};
+  if(src.complete&&src.naturalWidth)done();else src.addEventListener('load',done,{once:true});return out;}
+function lacSet(p){const dv=LAC_DERIVE70[p];if(!dv&&(p<1||p>6))return null;if(!LACS[p]){LACS[p]=[];
+  if(dv){const base=lacSet(dv[0]);for(let i=0;i<8;i++)LACS[p].push(lacDerive70(base[i],dv[1],LACS[p],i));}
+  else for(let i=0;i<8;i++){const im=new Image();im.decoding='async';im.src=BASE+'lac'+p+'_'+i+'.webp';LACS[p].push(im);}}
+  return LACS[p];}
 // Lot48: optional single-page atlas for the eight lake animation frames.
 // This owner never schedules a frame, changes animation time, or changes quality.
 const CM_DECOR48=(()=>{
@@ -1107,7 +1128,7 @@ hookSphere();
 (function(){try{const mq=matchMedia('(prefers-reduced-motion: reduce)');window.RMOT=mq.matches;mq.addEventListener&&mq.addEventListener('change',e=>{window.RMOT=e.matches;});}catch(e){window.RMOT=false;}
   // One wall-clock cadence producer (cmCadence); never infer load from hitstop-adjusted simulation dt.
   const low=()=>!!window.RMOT||GFX.q===1||GFX.fpsA<40;window.FX_LOW=low;
-  const PN=['kepra','vortha','nyx','solara','abyssia','aquaris','sylvane'],FXI={},FXL=[],FB=(()=>{try{const sc=[...document.scripts].find(x=>/realiste\.js/.test(x.src));return sc?sc.src.replace(/[^\/?#]+([?#].*)?$/,''):'real/';}catch(e){return 'real/';}})();
+  const PN=['kepra','vortha','nyx','solara','abyssia','aquaris','sylvane','cristallia','tempestia','kronos'],FXI={},FXL=[],FB=(()=>{try{const sc=[...document.scripts].find(x=>/realiste\.js/.test(x.src));return sc?sc.src.replace(/[^\/?#]+([?#].*)?$/,''):'real/';}catch(e){return 'real/';}})();
   function fimg(n){if(!FXI[n]){const i=new Image();i.decoding='async';i.src=FB+'fxp_'+n+'.webp';FXI[n]=i;}const i=FXI[n];return i.complete&&i.naturalWidth?i:null;}
   function pn(){let k=0;try{k=S.planet||0;}catch(e){}return PN[Math.max(0,Math.min(PN.length-1,k))];}
   // Same owner as V50; retire old scene effects before any new draw or spawn.
@@ -1135,12 +1156,12 @@ hookSphere();
   }
   window.fxSpawn=function(kind,x,y){if(!cmFxSync()||run.paused||!Number.isFinite(x)||!Number.isFinite(y))return;if(typeof META!=='undefined'&&META.set&&META.set.fx===false)return;if(low()&&kind==='amb')return;const MX=low()?5:10;while(FXL.length>=MX)FXL.shift();const P=pn();
     if(kind==='break'){FXL.push({n:'fumee',w:192,h:128,x,y,t:0,fps:30,sc:1.5,a:.75,add:false,r:0});
-      FXL.push({n:P+'_fracture',w:128,h:96,x,y,t:0,fps:28,sc:2.6,a:1,add:true,r:0});
-      if(!low())FXL.push({n:P+'_fracture',w:128,h:96,x,y,t:.03,fps:28,sc:1.7,a:1,add:true,r:Math.random()*6.28});}
-    else if(kind==='combat')FXL.push({n:P+'_combat',w:128,h:96,x,y,t:0,fps:30,sc:1.8,a:1,add:true,r:Math.random()*6.28});
-    else if(kind==='energie'){FXL.push({n:P+'_energie',w:128,h:96,x,y,t:0,fps:26,sc:2.8,a:1,add:true,r:0});if(!low())FXL.push({n:P+'_energie',w:128,h:96,x,y,t:.05,fps:26,sc:1.6,a:1,add:true,r:Math.random()*6.28});}
-    else if(kind==='amb'){const k=1+Math.max(0,PN.indexOf(P));FXL.push({n:'amb'+k,w:192,h:128,x,y,t:0,fps:14,sc:1.6+Math.random(),a:.55,add:k===4||k===6||k===7,r:0});}
-    else FXL.push({n:P+'_impact',w:128,h:96,x,y,t:0,fps:30,sc:2.1,a:1,add:true,r:Math.random()*6.28});while(FXL.length>MX)FXL.shift();};
+      FXL.push({n:P+'_fracture',w:128,h:96,x,y,t:0,fps:28,sc:2.6,a:1,add:P!=='cristallia',r:0});
+      if(!low())FXL.push({n:P+'_fracture',w:128,h:96,x,y,t:.03,fps:28,sc:1.7,a:1,add:P!=='cristallia',r:Math.random()*6.28});}
+    else if(kind==='combat')FXL.push({n:P+'_combat',w:128,h:96,x,y,t:0,fps:30,sc:1.8,a:1,add:P!=='cristallia',r:Math.random()*6.28});
+    else if(kind==='energie'){FXL.push({n:P+'_energie',w:128,h:96,x,y,t:0,fps:26,sc:2.8,a:1,add:P!=='cristallia',r:0});if(!low())FXL.push({n:P+'_energie',w:128,h:96,x,y,t:.05,fps:26,sc:1.6,a:1,add:P!=='cristallia',r:Math.random()*6.28});}
+    else if(kind==='amb'){const k=1+Math.max(0,PN.indexOf(P));FXL.push({n:'amb'+k,w:192,h:128,x,y,t:0,fps:14,sc:1.6+Math.random(),a:.55,add:k===4||(k>=6&&k!==8),r:0});}
+    else FXL.push({n:P+'_impact',w:128,h:96,x,y,t:0,fps:30,sc:2.1,a:1,add:P!=='cristallia',r:Math.random()*6.28});while(FXL.length>MX)FXL.shift();};
   window.drawFXP=function(dt,now=performance.now()){if(!cmFxSync()||!Number.isFinite(dt)||dt<0)return;try{cmFxService(now);}catch(e){}const LW=low(),mx=LW?5:10;if(FXL.length>mx)FXL.splice(0,FXL.length-mx);if(!FXL.length||typeof iso!=='function')return;try{const k=(typeof TW!=='undefined'?TW:56)/56;
     for(let i=FXL.length-1;i>=0;i--){const f=FXL[i];f.t+=dt;const im=fimg(f.n);if(!im){if(f.t>1.5)FXL.splice(i,1);continue;}
       const nf=Math.max(1,Math.round(im.naturalWidth/f.w)),fr=Math.floor(f.t*f.fps);if(fr>=nf){FXL.splice(i,1);continue;}if(fr<0)continue;if(typeof inView==='function'&&typeof TW!=='undefined'&&!inView(f.x,f.y,TW*3))continue;
@@ -1201,3 +1222,6 @@ window.drawMood=function(dt){try{if(typeof mode==='undefined'||mode!=='run'||typ
   window.drawGatePortal=function(gx,gy,t){o.apply(this,arguments);try{if(!im.complete||!im.naturalWidth)return;const q=iso(gx,gy),k=TW/60,X=q[0],Y=q[1]-26*k,n=Math.max(1,Math.round(im.naturalWidth/96)),f=Math.floor(t*12)%n,w=34*k,h=48*k;
     cx.save();cx.globalCompositeOperation='lighter';cx.globalAlpha=.85;cx.beginPath();cx.ellipse(X,Y,17*k,24*k,0,0,7);cx.clip();cx.drawImage(im,f*96,0,96,104,X-w/2,Y-h/2,w,h);cx.restore();}catch(e){}};})();
 })();
+
+/* v70 : LUMI triste après une sortie perdue */
+try{if(typeof CM_EV!=='undefined')CM_EV.on('sortie.fin',d=>{if(d&&d.perdue&&window.lumiMood)window.lumiMood('sad',5);});}catch(e){}

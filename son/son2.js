@@ -184,7 +184,7 @@ function G(){ // instantané minimal, jamais d'écriture
   if(o.mode==='run'&&typeof run!=='undefined'&&run&&!run.done){o.inRun=true;o.deep=run.deep||0;o.lost=!!run.lost;
    const ms=Array.isArray(run.mons)?run.mons:[];o.mons=ms.length;
    for(const m of ms){if(m.dead)o.dead++;else{o.alive++;const d=Math.hypot((m.x||0)-player.x,(m.y||0)-player.y);if(d<o.near)o.near=d;}}
-   if(run.boss){o.boss=!run.boss.dead;o.bossDead=!!run.boss.dead;}o.tele=!!run.tele;
+   if(run.boss){o.boss=!run.boss.dead;o.bossDead=!!run.boss.dead;o.bossPh=run.boss.phase|0;o.bossV70=!!run.boss.v70;}o.tele=!!run.tele;
    if(Number.isFinite(run.hp))o.hp=run.hp;if(Number.isFinite(run.hpMax))o.hpMax=run.hpMax;}
  }catch(e){}
  return o;}
@@ -203,6 +203,7 @@ function intensity(g){
 function layerTargets(){
  const I=E.I,boss=E.g&&E.g.boss,low=E.g&&E.g.hp!==null&&E.g.hpMax>1&&E.g.hp<=1;
  if(E.hushT&&now()<E.hushT)return {pad:0,lead:0,bass:0,perc:0,drums:0,osti:0,boss:0,heart:0};
+ if(PST.on)return {pad:0,lead:0,bass:0,perc:0,drums:0,osti:0,boss:0,heart:low?1:0}; /* la piste du Cœur remplace la synthèse */
  return {pad:.9-.35*I,lead:I<.62?.9-.55*I:0,/* pas de mélodie en plein combat : elle se battait avec les effets */bass:I>.24?Math.min(1,(I-.24)*3):0,perc:I>.42?Math.min(1,(I-.42)*4):0,
   drums:I>.6?Math.min(1,(I-.6)*5):0,osti:I>.7?Math.min(1,(I-.7)*5):0,boss:boss?1:0,heart:low?1:0};}
 function applyLayers(){const t=now(),tg=layerTargets();E.tg=tg;try{if(E.bus.eq)E.bus.eq.gain.setTargetAtTime(E.I>.5?-5:0,t,.6);}catch(e){}for(const k in E.lay){try{E.lay[k].gain.setTargetAtTime(tg[k],t,k==='drums'||k==='osti'?.35:.9);}catch(e){}}}
@@ -542,12 +543,13 @@ function director(){
  // transitions détectées par comparaison avec l'instantané précédent
  if(g.inRun){
   if(g.dead>E.lastDead&&E.modeWas==='run'&&!E.canal){creatureCry(t+.02,'death',1,rr(-.4,.4));}
-  if(g.bossDead&&!E.bossDead){AU.duck();E.victoryT=7;fanfare(t+.35);}
+  if(g.bossDead&&!E.bossDead){AU.duck();E.victoryT=7;victoire(t+.35);}
   if(g.lost&&!E.lostWas&&!E.canal){defeat(t+.1);}
  }
  if(E.modeWas==='run'&&g.mode==='hub'&&!E.lostWas&&sfxOK()){const r=SHIP.root+12;[0,7,12].forEach((k,i)=>osc('sine',mtof(r+k),t+.2+i*.12,1.4,.04,crit(),{pan:(i-1)*.4}));}
  E.lastDead=g.inRun?g.dead:0;E.lastMons=g.inRun?g.mons:0;E.bossDead=g.bossDead;E.lostWas=g.lost;E.modeWas=g.mode;E.teleWas=g.tele;
  if(g.hp!==null)E.lastHp=g.hp;else E.lastHp=null;
+ try{pTick(g);}catch(e){PST.on=false;}
  ambTick();
 }
 
@@ -619,9 +621,54 @@ try{document.addEventListener('pointerdown',()=>{try{if(AU.ctx&&AU.ctx.state!=='
 try{if(typeof CM_EV==='object'&&CM_EV&&typeof CM_EV.on==='function'){
  let criT=-1; // pas deux cris dans la même fraction de seconde (plusieurs créatures tuées par une bombe)
  CM_EV.on('creature.vaincue',()=>{try{if(!E.ok||!ctxOK())return;const t=now();if(t-criT<.09)return;criT=t;creatureCry(t+.02,'death',1,rr(-.4,.4));}catch(e){}});
- CM_EV.on('boss.vaincu',()=>{try{if(!E.ok||!ctxOK()||E.bossDead)return;E.bossDead=true;AU.duck();E.victoryT=7;fanfare(now()+.35);}catch(e){}});
+ CM_EV.on('boss.vaincu',()=>{try{if(!E.ok||!ctxOK()||E.bossDead)return;E.bossDead=true;AU.duck();E.victoryT=7;victoire(now()+.35);}catch(e){}});
  CM_EV.on('sortie.fin',d=>{try{if(!d||!d.perdue||!E.ok||!ctxOK())return;defeat(now()+.1);}catch(e){}});
  E.canal=true;
 }}catch(e){}
-AU.__son2={LOWEND,MUS_CAP,E,TH,INST,instMem,play:(n,m,t,d,v)=>inst(n,m,t,d,v,AU.sfx,{}),version:'2.3.0',rvTest:{lcgSaute,irTranche,irEtat,IR_WORKER},fx:{riser,earcon,creatureCry,impact,fanfare,defeat,ambEvent,ambSet}};
+
+/* ---------- PISTE — musique enregistrée du Cœur (v70, Rév. 148) ----------
+   « Vague de puissance » (morceau fourni par Quentin), découpée sur la barre de mesure (140 BPM, 1 mesure = 1,714 s) :
+   b = phase bouclier (8 mesures en boucle) · fill = roulement d'une mesure · a = phase enragée (16 mesures en boucle) · fin = victoire.
+   Resequencement horizontal : chaque changement part sur la prochaine barre, fondu à puissance égale de 60 ms (pas de trou de volume).
+   Les jointures de boucle sont fondues dans le fichier (12 ms) : aucun clic. Chargée au réveil du Cœur seulement, libérée hors sortie
+   (≈ 5,8 Mo décodés en 24 kHz mono). Téléphones modestes (LOWEND) : la synthèse reste seule. Si le fichier manque : synthèse, jamais de silence. */
+const PM={b:[0,13.71427],fill:13.71427,a:[15.42856,42.85712],fin:42.85712,bar:60/140*4,vol:1.15};
+const PST={buf:null,job:null,fail:0,cur:null,sec:'',on:false,finEnd:0,fx:{},fxJob:{}};
+const PBASE=IBASE.replace(/inst\/$/,'piste/');
+function pOK(){return !LOWEND&&iAllowed()&&AU.allowed(AU.mus);}
+function pLoad(){if(PST.buf||PST.job||PST.fail>=2||LOWEND||!iAllowed())return;const ctx=AU.ctx;
+ PST.job=fetch(PBASE+'boss.ogg').then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.arrayBuffer();})
+  .then(a=>decodeAt(a.slice(0),24000,ctx).catch(()=>decodeAt(a,0,ctx))).then(b=>{if(b&&AU.ctx===ctx)PST.buf=b;})
+  .catch(()=>{PST.fail++;}).finally(()=>{PST.job=null;});
+ for(const k of ['brise','renvoi','vaincu','reforme'])if(!PST.fx[k]&&!PST.fxJob[k]){PST.fxJob[k]=1;
+  fetch(PBASE+'fx_'+k+'.ogg').then(r=>r.ok?r.arrayBuffer():null).then(a=>a&&decodeAt(a,24000,ctx)).then(b=>{if(b&&AU.ctx===ctx)PST.fx[k]=b;}).catch(()=>{}).finally(()=>{PST.fxJob[k]=0;});}}
+function pCurve(up){const n=16,a=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1);a[i]=(up?Math.sin(x*Math.PI/2):Math.cos(x*Math.PI/2))*PM.vol;}return a;}
+function pKill(v,at,len){if(!v)return;const c=AU.ctx;
+ /* une coupure programmée dans le futur part du niveau stable (la valeur actuelle peut être 0 si la source n'a pas encore commencé) ;
+    jamais d'automation pendant la courbe d'entrée [t0, t0+60 ms) : NotSupportedError (spec Web Audio) → on décale après la courbe */
+ at=Math.max(at,v.t0+.07);try{const g=v.g.gain,lv=at>c.currentTime+.02?PM.vol:g.value;g.cancelScheduledValues(at);g.setValueAtTime(lv,at);g.linearRampToValueAtTime(0,at+len);}catch(e){try{v.g.gain.value=0;}catch(_){}}
+ try{v.s.stop(at+len+.05);}catch(e){try{v.s.stop();}catch(_){}}}
+function pStart(sec,at,fade){const c=AU.ctx,b=PST.buf;if(!b||!E.bus.mhp)return false;const s=c.createBufferSource(),g=c.createGain();s.buffer=b;
+ if(sec==='b'){s.loop=true;s.loopStart=PM.b[0];s.loopEnd=PM.b[1];}else if(sec==='a'){s.loop=true;s.loopStart=PM.a[0];s.loopEnd=PM.a[1];}
+ const off=sec==='b'?PM.b[0]:sec==='a'?PM.fill:PM.fin;g.gain.value=0;s.connect(g);g.connect(E.bus.mhp);
+ try{if(fade>.1){g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(PM.vol,at+fade);}else g.gain.setValueCurveAtTime(pCurve(true),at,.06);}catch(e){g.gain.value=PM.vol;}
+ s.start(at,off);const old=PST.cur;PST.cur={s,g,t0:at};PST.sec=sec;if(old)pKill(old,at,.06);
+ if(sec==='fin')PST.finEnd=at+(b.duration-PM.fin);return true;}
+function pNextBar(){const t=now()+.08,v=PST.cur;if(!v)return t;const k=Math.ceil((t-v.t0)/PM.bar);return v.t0+Math.max(1,k)*PM.bar;}
+function pGo(sec){if(!PST.buf||PST.sec===sec)return;if(!PST.on||!PST.cur){PST.on=pStart(sec,now()+.05,sec==='fin'?0:.6);return;}pStart(sec,pNextBar(),0);}
+function pStop(len){const v=PST.cur;PST.cur=null;PST.sec='';PST.on=false;if(v&&AU.ctx)pKill(v,now(),len||1);}
+function pFx(k,vol){const b=PST.fx[k];if(!b||!sfxOK()||!E.ok)return false;try{const c=AU.ctx,s=c.createBufferSource(),g=c.createGain();s.buffer=b;s.playbackRate.value=Math.pow(2,rr(-30,30)/1200);g.gain.value=(vol||.6)*rr(.9,1.05);s.connect(g);g.connect(crit());s.start(now()+.005);return true;}catch(e){return false;}}
+function victoire(t){if(PST.on&&PST.buf){pGo('fin');pFx('vaincu',.7);return;}fanfare(t);}
+function pTick(g){if(!E.ok)return;
+ if(PST.ctx!==AU.ctx){PST.ctx=AU.ctx;PST.buf=null;PST.cur=null;PST.on=false;PST.sec='';PST.fx={};PST.fail=0;}
+ const fight=g.inRun&&g.bossV70&&g.boss&&!g.lost;
+ if(fight&&pOK()){pLoad();if(PST.buf)pGo(g.bossPh>=2?'a':'b');}
+ if(PST.on){if(PST.sec==='fin'){if(now()>PST.finEnd-.2){PST.on=false;PST.cur=null;PST.sec='';}}
+  else if(!fight||!AU.allowed(AU.mus))pStop(g.lost?1.4:.8);}
+ if(!PST.on&&g.mode!=='run'&&PST.buf&&!PST.job)PST.buf=null; /* mémoire rendue hors sortie */}
+try{if(typeof CM_EV==='object'&&CM_EV&&typeof CM_EV.on==='function'){
+ CM_EV.on('boss.bouclier',d=>{try{if(!d||!E.ok||!ctxOK())return;if(d.etat==='enrage'&&PST.on)pGo('a');}catch(_){}});
+}}catch(e){}
+AU.fxPiste=k=>{try{return pFx(k,k==='reforme'?.45:k==='brise'?.7:.55);}catch(e){return false;}};
+AU.__son2={LOWEND,MUS_CAP,E,TH,INST,instMem,play:(n,m,t,d,v)=>inst(n,m,t,d,v,AU.sfx,{}),version:'2.3.0',rvTest:{lcgSaute,irTranche,irEtat,IR_WORKER},piste:PST,fx:{riser,earcon,creatureCry,impact,fanfare,defeat,ambEvent,ambSet}};
 })();
