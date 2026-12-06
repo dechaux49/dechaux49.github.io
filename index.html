@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta name="cm-version" content="v71">
+<meta name="cm-version" content="v72">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#05040b">
@@ -388,7 +388,7 @@ html[dir=rtl] div,html[dir=rtl] span,html[dir=rtl] b,html[dir=rtl] button,html[d
         <div class="scroll" id="quest"></div>
         <div class="scroll" id="gear"></div>
       </div>
-      <div id="goalBar"></div><div id="go"><button class="main" id="bGo">🧑‍🚀 Sortir explorer</button><button class="btn s ad" id="bAdO2">📺<br>+5 s O₂</button></div>
+      <div id="goalBar"></div><div id="go"><button class="main" id="bGo">🧑‍🚀 Sortir explorer</button><button class="btn s ad" id="bAdO2">🎁<br>+5 s O₂</button></div>
     </div>
   </div>
 
@@ -438,7 +438,7 @@ function _t(s){if(LANG==='fr'||typeof s!=='string')return s;const d=I18N[LANG];i
 function setLang(l){if(!LANGS.some(x=>x[0]===l))return;if(!saveCanWrite()){saveBlockNotice();return;}try{const old=META.lang;META.lang=l;let ok=false;if(S)ok=save();else{try{saveTrackedSet(MKEY,JSON.stringify(META));ok=true;}catch(e){DIAG.rec('SAVE_ERROR',e);}}if(!ok){META.lang=old;return;}}catch(e){return;}location.reload();}
 function i18nDom(root){if(LANG==='fr')return;const d=I18N[LANG];const w=document.createTreeWalker(root||document.body,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){if(n.parentNode&&n.parentNode.tagName==='SCRIPT')continue;n.nodeValue=_seg(n.nodeValue,d);}document.querySelectorAll('[placeholder],[aria-label],[title]').forEach(e=>{for(const k of ['placeholder','aria-label','title']){const x=e.getAttribute(k),v=x&&Object.hasOwn(d,x)?d[x]:null;if(typeof v==='string')e.setAttribute(k,v);}});}
 </script>
-<script id="i18nload">if(LANG!=='fr')document.write('<script src="i18n/'+LANG+'.js?v=1d10eb57"><\/script>');</script>
+<script id="i18nload">if(LANG!=='fr')document.write('<script src="i18n/'+LANG+'.js?v=24eb59d9"><\/script>');</script>
 <script>
 'use strict';
 /* =====================================================================
@@ -1102,8 +1102,9 @@ const GFX={tc:new Map(),amb:[],flash:0,q:2,fpsA:60,lowT:0};
 /* v69 : le téléphone garde 3 jours la qualité à laquelle il a dû descendre ; au lancement suivant, la 1re sortie démarre
    directement au bon niveau au lieu de saccader 5 à 10 s puis de tout redessiner deux fois. Rien d'autre n'est conservé. */
 const CM_GFXK69='cm_gfx69';
-try{const v=JSON.parse(localStorage.getItem(CM_GFXK69)||'null');if(v&&(v.q===1||v.q===2)&&Number.isFinite(v.at)&&Date.now()-v.at>=0&&Date.now()-v.at<2592e5){GFX.q=v.q;if(v.q===1&&v.low===true)GFX.lowRes=true;}}catch(_){}
-function cmGfxMem69(){try{if(GFX.q===2&&!GFX.lowRes)localStorage.removeItem(CM_GFXK69);else localStorage.setItem(CM_GFXK69,JSON.stringify({q:GFX.q,low:!!GFX.lowRes,at:Date.now()}));}catch(_){}}
+try{const v=JSON.parse(localStorage.getItem(CM_GFXK69)||'null');/* Rév.179 : chaque lancement repart en qualité 2 ; la qualité 1 n'est plus gardée 24 h (un seul moment lent rendait le jeu flou toute la journée). Le réglage s'adapte en quelques secondes si le téléphone est vraiment lent. *//* Rév.176 : le rendu très bas (1 pixel par point) ne se garde plus d'une session à l'autre, et la qualité basse un jour au lieu de trois */}catch(_){}
+/* Rév.182 (D14) : la qualité n'est plus gardée d'une session à l'autre (Rév.179) ; écrire sur le disque pendant une transition causait un à-coup. On efface seulement l'ancienne clé, une fois. */
+let cmGfxMemDone182=false;function cmGfxMem69(){if(cmGfxMemDone182)return;cmGfxMemDone182=true;try{localStorage.removeItem(CM_GFXK69);}catch(_){}}
 function vhash(x,y){const q=Math.sin(x*127.1+y*311.7+S.planet*17.3)*43758.5453;return q-Math.floor(q);}
 function vnoise(x,y){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi;const u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);const a=vhash(xi,yi),b=vhash(xi+1,yi),c=vhash(xi,yi+1),d=vhash(xi+1,yi+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;}
 function fbm(x,y){return vnoise(x,y)*.6+vnoise(x*2.3+5,y*2.3+9)*.3+vnoise(x*5.1,y*5.1)*.1;}
@@ -1139,10 +1140,12 @@ function blocked(x,y){const sx=x-SHIP.x,sy=y-SHIP.y,ax=Math.abs(sx),ay=Math.abs(
 const cv=$('c');let cx=cv.getContext('2d',{alpha:false});
 function $(id){return document.getElementById(id);}
 let W=0,H=0,DPR=1,TW=56,TH=28,cam={x:SHIP.x,y:SHIP.y},camSY=.5;
+/* Rév.180 : finesse par paliers de 10–15 % (au lieu de 2 → 1,4 → 1 d'un coup). Palier 0 = 2 pixels par point. */
+const CM_RL180=Object.freeze([2,1.75,1.5,1.3,1.15,1]);
 function resize(){const r=cv.getBoundingClientRect(),w=r.width,h=r.height;
   // Zero-sized/hidden or corrupt viewport: keep the previous valid surface and geometry.
   if(!Number.isFinite(w)||!Number.isFinite(h)||w<=0||h<=0||w>1000000||h>1000000)return false;
-  const raw=window.devicePixelRatio,preferred=Math.min(GFX.q>1?2:(GFX.lowRes?1:1.4),Number.isFinite(raw)&&raw>0?raw:1);
+  const raw=window.devicePixelRatio,preferred=Math.min(CM_RL180[Math.max(0,Math.min(CM_RL180.length-1,GFX.rung|0))],Number.isFinite(raw)&&raw>0?raw:1);
   // Limit both dimensions and nominal RGBA8 area; not a measurement of GPU memory.
   const scale=Math.min(preferred,4096/w,4096/h,Math.sqrt((24*1048576/4)/w/h)),bw=Math.max(1,Math.floor(w*scale)),bh=Math.max(1,Math.floor(h*scale));
   if(cv.width!==bw)cv.width=bw;if(cv.height!==bh)cv.height=bh;
@@ -1554,11 +1557,13 @@ catch(e){try{DIAG.rec('AGM_OFF',e);}catch(_){}CM_COORD=null;
   CM_FLOOR={enter,leave,deferRun:(fn,ms)=>defer(fn,ms),deferFloor:(fn,ms)=>defer(fn,ms,true),pending:()=>timers.size};}
 /* AGM adaptatif (ChatGPT) : qualité 1 (allégée) ↔ 2 (normale), avec hystérésis : < 38 ips pendant 4 s → allégée ; ≥ 52 ips pendant 20 s sans intervalle >50 ms → normale, un essai par sortie ; chute <24 ips pendant 1,5 s → allégée.
    Pas d'entrée thermique (non disponible en TWA). apply() renvoie true si la qualité a bien changé. */
+/* Rév.178 : seuils 30 ips (baisse < 19 ips pendant 4 s ou < 12 ips pendant 1,5 s ; remontée ≥ 26 ips). Avant : < 38 / ≥ 52 ips, un téléphone moyen restait bloqué en qualité 1. */
+let cmUndo178=false;
 function cmApplyQuality(q){const prev=GFX.q;
   // v53.2 : pas de remontée de qualité pendant l’expédition où elle a baissé (évite le va-et-vient 2→1→2 qui réalloue le canvas).
-  if(q>prev&&mode==='run'&&run&&GFX.dropRun===run)return false;
-  try{GFX.q=q;if(resize()!==true){GFX.q=prev;return false;}window.CM_Q=q;if(q<prev)GFX.dropRun=run;GFX.qChanges=(GFX.qChanges||0)+1;cmGfxMem69();return true;}catch(e){GFX.q=prev;try{resize();}catch(_){}return false;}}
-let CM_ADAPT=null;try{if(CM_COORD)CM_ADAPT=CM_AGM_LIB.createAdaptive({coord:CM_COORD,initial:GFX.q,apply:cmApplyQuality,recoverySeconds:20,fastDropSeconds:1.5});}catch(e){CM_ADAPT=null;try{DIAG.rec('ADAPT_OFF',e);}catch(_){}}
+  /* Rév.181 : remontée possible dans la même sortie, 5 s après la baisse (avant : jamais dans la même sortie). */if(q>prev&&mode==='run'&&run&&GFX.dropRun===run&&!cmUndo178&&performance.now()-(GFX.dropAt||0)<5000)return false;
+  try{const low0=GFX.lowRes;GFX.q=q;if(q===2)GFX.lowRes=false;/* Rév.176 : remonter en qualité 2 efface aussi le mode très bas, sinon la prochaine baisse repasse directement à 1 pixel par point */if(resize()!==true){GFX.q=prev;GFX.lowRes=low0;return false;}window.CM_Q=q;if(q<prev){GFX.dropRun=run;GFX.dropAt=performance.now();}GFX.qChanges=(GFX.qChanges||0)+1;cmGfxMem69();return true;}catch(e){GFX.q=prev;try{resize();}catch(_){}return false;}}
+let CM_ADAPT=null;try{if(CM_COORD)CM_ADAPT=CM_AGM_LIB.createAdaptive({coord:CM_COORD,initial:GFX.q,apply:cmApplyQuality,targetFps:30,recoverySeconds:8,fastDropSeconds:1.5});}catch(e){CM_ADAPT=null;try{DIAG.rec('ADAPT_OFF',e);}catch(_){}}
 function cmDeferRun(fn,ms,waitHidden=false){if(mode!=='run'||!CM_FLOOR.enter())return false;const owner=run,profile=S,ores=run.ores;const f=()=>{if(mode!=='run'||S!==profile||run!==owner||owner.done||owner.ores!==ores)return;if(owner.paused||(waitHidden&&document.hidden)){try{CM_FLOOR.deferRun(f,120);}catch(_){}return;}fn();};return CM_FLOOR.deferRun(f,ms);}
 function cmDeferFloor(fn,ms){if(mode!=='run'||!CM_FLOOR.enter())return false;const owner=run,profile=S,ores=run.ores;const f=()=>{if(mode!=='run'||S!==profile||run!==owner||owner.done||owner.ores!==ores)return;if(owner.paused||document.hidden){try{CM_FLOOR.deferFloor(f,120);}catch(_){}return;}fn();};return CM_FLOOR.deferFloor(f,ms);}
 
@@ -1738,7 +1743,7 @@ function hitOre(o,dmg,src,contactAim=null){
   const contact=cmOreContact144(o,src,contactAim),sparkX=contact.x,sparkY=contact.y;
   if(META.set.fx)for(let i=0;i<5;i++)cmPushPart({x:sparkX,y:sparkY,z:TH*.9,vx:rnd(-3.2,3.2),vy:rnd(-3.2,3.2),vz:rnd(90,230),life:rnd(.18,.38),c:cmImpactColor(o,src,crit,i),r:1,spark:1});
   if(META.set.fx)for(let i=0;i<5;i++)cmPushPart({x:sparkX,y:sparkY,z:TH*.8,vx:rnd(-1.4,1.4),vy:rnd(-1.4,1.4),vz:rnd(50,120),life:.6,c:i%2?ORES[o.type].c:'#cfc6bd',r:rnd(1.5,3)});
-  if(crit){floats.push({x:p[0],y:p[1]-14,wx:o.x,wy:o.y,wz:.9,dy:-14,t:0,txt:'CRITIQUE !',c:'#ff6b6b',s:14});try{window.fxSpawn&&fxSpawn('impact',o.x,o.y);}catch(e){}}
+  if(crit){floats.push({x:p[0],y:p[1]-14,wx:o.x,wy:o.y,wz:.9,dy:-14,t:0,txt:_t('CRITIQUE !'),crit:true,c:'#ff6b6b',s:14});try{window.fxSpawn&&fxSpawn('impact',o.x,o.y);}catch(e){}}
   if(o.hp<=0)breakOre(o,src,contactAim);
 }
 function gainFloat(type,q,p,pure,anchor){try{if(run&&!run.recBeat){const R0=(S.recs||{})[S.planet];if(R0&&R0.tot>0){const c=Object.values(run.gain).reduce((a,b)=>a+b,0);if(c>R0.tot){run.recBeat=1;try{window.lumiMood&&lumiMood('joy',3);}catch(e){}floats.push({x:W/2,y:H*.3,t:-.05,txt:_t('🏆 Record battu !'),c:'#ffd23f',s:22});CM_EV.emit('record.battu',{minerai:type});}}}}catch(e){}const ex=floats.find(f=>f.ore===type&&f.t<.5&&(anchor?Number.isFinite(f.wx)&&Math.hypot(f.wx-anchor.x,f.wy-anchor.y)<=4/* Rév.158 : 2 → 4 cases */:!Number.isFinite(f.wx)));
@@ -2280,22 +2285,92 @@ function newMote(init,old){const p=PL(),fl=p.flora,x=cam.x+rnd(-8,8),y=cam.y+rnd
   else{m.z=rnd(0,60);m.vx=rnd(-.3,.3);m.vy=rnd(-.3,.3);m.vz=rnd(-4,4);m.life=rnd(3,6);}return m;}
 // CM AGM: measure wall-clock cadence of active mining only, not simulation dt.
 let cmCadenceRun=null,cmCadenceLast=-1,cmCadenceMs=0,cmCadenceFrames=0,cmCadenceWorst=0,cmCadenceVeryLow=0,cmPromotionOwner=null,cmPromotionUsed=false;
-function cmCadenceReset(){cmCadenceRun=null;cmCadenceLast=-1;cmCadenceMs=cmCadenceFrames=cmCadenceWorst=cmCadenceVeryLow=0;GFX.lowT=0;GFX.fpsA=60;if(CM_ADAPT)CM_ADAPT.reset();}
+/* Rév.176 : délai de grâce. Les premières images après un départ en sortie ou un retour d'arrière-plan sont lentes
+   (décodage des images, reconstruction du sol) : elles ne doivent pas faire baisser la netteté pour le reste de la sortie. */
+let cmCadenceGrace=0;function cmCadenceHold(ms){try{cmCadenceGrace=Math.max(cmCadenceGrace,performance.now()+ms);}catch(_){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)cmCadenceHold(4000);});
+/* Rév.177 : relance proposée. Après un retour d'arrière-plan, certains téléphones coupent l'accélération
+   graphique : le jeu reste saccadé jusqu'au redémarrage. On compare à la meilleure fluidité vue avant le retour ;
+   si c'est nettement plus lent pendant 6 s, le vaisseau propose de relancer (sauvegarde puis rechargement). */
+let cmBestFps177=0,cmResumed177=false,cmSlowT177=0,cmRelaunch177=false;
+let cmResumedAt177=0;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cmBestFps177>0){cmResumed177=true;try{cmResumedAt177=performance.now();}catch(_){}}});
+function cmSlowWatch177(fps,sec,now){if(!Number.isFinite(fps)||!(sec>0))return;
+ /* Rév.182 (D11) : image typique (médiane) ; la surveillance s'arrête 90 s après le retour d'arrière-plan. */if(cmResumed177&&Number.isFinite(now)&&cmResumedAt177>0&&now-cmResumedAt177>90000){cmResumed177=false;cmSlowT177=0;}
+ if(!cmResumed177){if(fps>cmBestFps177)cmBestFps177=Math.min(fps,120);cmSlowT177=0;return;}
+ if(cmBestFps177>=45&&fps<Math.min(32,cmBestFps177*0.6)){cmSlowT177+=sec;if(cmSlowT177>=6)cmRelaunch177=true;}else cmSlowT177=0;}
+/* Rév.178 : une baisse de qualité doit servir. On garde la fluidité des dernières mesures en qualité 2 ; après une baisse,
+   on mesure 5 s en qualité 1. Si ce n'est pas au moins 20 % plus fluide (la lenteur vient d'ailleurs : économie d'énergie,
+   carte graphique bridée), on remet la qualité 2 et on ne la baisse plus de la session : une image floue ET lente ne sert à rien. */
+let cmQ2Lock178=false,cmPreFps178=[],cmChk178=null;
+function cmDropCheck178(before,fps,sec){
+ if(before===2&&GFX.q===2){cmPreFps178.push(fps);if(cmPreFps178.length>6)cmPreFps178.shift();cmChk178=null;return;}
+ if(before===2&&GFX.q===1){const a=cmPreFps178.length?cmPreFps178.reduce((x,y)=>x+y,0)/cmPreFps178.length:fps;cmChk178={pre:a,t:0,n:0,s:0,at:performance.now()};return;}
+ if(GFX.q===1&&cmChk178){if(sec>0&&sec<=2){cmChk178.t+=sec;cmChk178.s+=fps*sec;}
+  if(cmChk178.t>=5){const after=cmChk178.s/cmChk178.t,pre=cmChk178.pre;cmChk178=null;
+   if(after<pre*1.2){cmUndo178=true;let ok=false;try{ok=cmApplyQuality(2);}finally{cmUndo178=false;}
+    if(ok){cmQ2Lock178=true;try{CM_ADAPT&&CM_ADAPT.reconcile&&CM_ADAPT.reconcile(2);}catch(_){}try{CM_EV.journal('Q_UNDO178',{pre:Math.round(pre),after:Math.round(after)});}catch(_){}}}}}}
+/* Rév.180 : transitions progressives. Descente : sous 26 images/s (Google vise au moins 30), la finesse baisse palier par
+   palier (2 → 1,75 → 1,5 → 1,3 → 1,15 → 1 pixel par point) si c'est encore lent. Remontée dans l'ordre inverse : la finesse
+   d'abord, puis les effets. Chaque palier descendu est vérifié : s'il ne rend pas le jeu au moins 10 % plus fluide, on le
+   remonte et on ne descend plus en dessous (la lenteur ne vient pas de la finesse). */
+let cmSeenQ180=2,cmSeenR180=0,cmLadDown180=0,cmLadUp180=0,cmLadFloor180=5,cmLadChk180=null,cmLadBlock180=0,cmLadRecent180=[];
+function cmLadSet180(r){r=Math.max(0,Math.min(5,r));if(r===(GFX.rung|0))return false;const old=GFX.rung|0;GFX.rung=r;GFX.lowRes=r===5;
+ let ok=false;try{ok=resize()===true;}catch(_){ok=false;}if(!ok){GFX.rung=old;GFX.lowRes=old===5;try{resize();}catch(_){}return false;}GFX.qChanges=(GFX.qChanges||0)+1;return true;}
+function cmLadder180(fps,sec,worst,now,calm=true){if(!(sec>0)||!Number.isFinite(fps))return;
+ cmLadRecent180.push(fps);if(cmLadRecent180.length>6)cmLadRecent180.shift();
+ if(cmLadChk180){cmLadChk180.t+=sec;cmLadChk180.s+=fps*sec;
+  if(cmLadChk180.t>=3){const after=cmLadChk180.s/cmLadChk180.t,c=cmLadChk180;cmLadChk180=null;
+   if(after<c.pre*1.1){cmLadFloor180=c.from;cmLadSet180(c.from);try{CM_EV.journal('RUNG_UNDO180',{from:c.from,pre:Math.round(c.pre),after:Math.round(after)});}catch(_){}}}
+  return;}
+ /* Rév.182 (C6) : une vérification d'effets qui ne progresse plus (régulateur absent) ne bloque pas plus de 8 s. */const chk178=!!(cmChk178&&!(now-(cmChk178.at||0)>8000));const canDown=calm&&(GFX.q===1||cmQ2Lock178)&&!chk178&&(GFX.rung|0)<cmLadFloor180;
+ if(canDown&&fps<20){cmLadDown180+=sec;cmLadUp180=0;
+  if(cmLadDown180>=(fps<12?1.5:3)){cmLadDown180=0;const from=GFX.rung|0,pre=cmLadRecent180.reduce((a,b)=>a+b,0)/cmLadRecent180.length;
+   if(cmLadSet180(from+1)){cmLadChk180={pre,from,t:0,s:0};cmLadBlock180=now+4000;}}return;}
+ cmLadDown180=0;
+ if((GFX.rung|0)>0&&fps>=28&&now>=cmLadBlock180){cmLadUp180+=sec;if(cmLadUp180>=2){cmLadUp180=0;cmLadSet180((GFX.rung|0)-1);}}else if(fps<28)cmLadUp180=0;}
+function cmLadReset180(){cmLadDown180=cmLadUp180=0;cmLadChk180=null;cmLadFloor180=5;cmLadBlock180=0;cmLadRecent180.length=0;}
+/* Rév.181 : priorité à la meilleure qualité.
+   Causes de baisse injustifiée traitées : à-coups ponctuels (événements, créatures, cœur, puits, météores, messages,
+   fenêtres, ramasse-miettes, décodage d'image) → mesure par la médiane + calme après événement ; volet de notifications,
+   alerte système, appel → perte de focus = pause de mesure ; chauffe passagère → chaque sortie retente un cran plus haut. */
+const cmIv181=new Float64Array(96);let cmIvN181=0,cmBusy181=0,cmFresh181=false;
+const cmQuiet181=new Set(['joueur.pas','minerai.coup','retour.clic','retour.vibration','etat.change']);
+function cmMedian181(){const n=cmIvN181;if(n<3)return 0;const a=cmIv181.subarray(0,n);a.sort();return n&1?a[n>>1]:(a[(n>>1)-1]+a[n>>1])/2;}
+function cmBusyMark181(ms){try{cmBusy181=Math.max(cmBusy181,performance.now()+ms);}catch(_){}}
+try{CM_EV.on('*',(d,type)=>{if(!cmQuiet181.has(type))cmBusyMark181(1500);});}catch(_){}
+window.addEventListener('blur',()=>cmBusyMark181(2000));window.addEventListener('focus',()=>{cmBusyMark181(2000);cmCadenceHold(1000);});
+window.addEventListener('resize',()=>cmBusyMark181(1500));
+/* Rév.182 (va-et-vient) : une nouvelle tentative qui rebaisse dans les 15 s double l'attente avant la suivante (30 s → 4 min) ;
+   une tentative qui tient 30 s remet l'attente à zéro. Évite que l'image change à chaque sortie sur un téléphone trop lent. */
+let cmRetryAt182=-1,cmRetryWait182=0,cmLastDown182=-1;
+function cmNoteDown182(now){cmLastDown182=now;if(cmRetryAt182>=0&&now-cmRetryAt182<15000){cmRetryWait182=Math.min(240000,Math.max(30000,cmRetryWait182*2));cmRetryAt182=-1;}}
+function cmRetryUp181(now){if(!((GFX.rung|0)>0||GFX.q===1))return;
+ if(cmRetryAt182>=0&&now-cmRetryAt182>=30000)cmRetryWait182=0;
+ if(cmLastDown182>=0&&now-cmLastDown182<cmRetryWait182)return;cmRetryAt182=now;try{if((GFX.rung|0)>0){cmLadSet180((GFX.rung|0)-1);}
+ else if(GFX.q===1&&!cmQ2Lock178){GFX.dropRun=null;if(cmApplyQuality(2))CM_ADAPT&&CM_ADAPT.reconcile&&CM_ADAPT.reconcile(2);}}catch(_){}}
+function cmCadenceReset(){/* Rév.182 (D1, D5, D17) : une remise à zéro efface aussi les intervalles en attente, les vérifications de palier ou d'effets en cours et les références de fluidité d'avant (autre sortie, autre température). */cmIvN181=0;cmLadChk180=null;cmChk178=null;cmPreFps178.length=0;cmLadRecent180.length=0;cmLadDown180=cmLadUp180=0;cmCadenceRun=null;cmCadenceLast=-1;cmCadenceMs=cmCadenceFrames=cmCadenceWorst=cmCadenceVeryLow=0;GFX.lowT=0;GFX.fpsA=60;if(CM_ADAPT)CM_ADAPT.reset();}
 function cmCadence(now){
   if(mode!=='run'||!run||run.done||run.paused||document.hidden||!Number.isFinite(now)){if(cmCadenceRun!==null)cmCadenceReset();return;}
   if(cmPromotionOwner!==run){cmPromotionOwner=run;cmPromotionUsed=false;}
-  if(cmCadenceRun!==run||cmCadenceLast<0){cmCadenceReset();cmCadenceRun=run;cmCadenceLast=now;return;}
+  if(cmCadenceRun!==run||cmCadenceLast<0){const fresh=cmCadenceRun!==run;cmCadenceReset();cmCadenceRun=run;cmCadenceLast=now;if(fresh){cmCadenceHold(3000);cmFresh181=true;}return;}
+  if(GFX.q!==cmSeenQ180||(GFX.rung|0)!==cmSeenR180){if(GFX.q<cmSeenQ180||(GFX.rung|0)>cmSeenR180)cmNoteDown182(now);cmSeenQ180=GFX.q;cmSeenR180=GFX.rung|0;cmCadenceHold(1000);}
+  if(now<cmCadenceGrace){cmCadenceLast=now;cmCadenceMs=cmCadenceFrames=cmCadenceWorst=0;cmIvN181=0;return;}
   const ms=now-cmCadenceLast;cmCadenceLast=now;
   if(ms<=0||ms>2000){cmCadenceReset();return;}
-  cmCadenceMs+=ms;cmCadenceFrames++;cmCadenceWorst=Math.max(cmCadenceWorst,ms);
+  cmCadenceMs+=ms;cmCadenceFrames++;cmCadenceWorst=Math.max(cmCadenceWorst,ms);if(cmIvN181<cmIv181.length)cmIv181[cmIvN181++]=ms;
   if(cmCadenceMs<500)return;
-  const sec=cmCadenceMs/1000,fps=cmCadenceFrames/sec,worst=cmCadenceWorst;cmCadenceMs=cmCadenceFrames=cmCadenceWorst=0;
-  if(sec>2||fps>1000){cmCadenceReset();return;}
-  GFX.fpsA=fps;
-  if(CM_ADAPT){try{const before=GFX.q;CM_ADAPT.sample(fps,sec,true,'unknown',!cmPromotionUsed&&worst<=50);if(before===1&&GFX.q===2)cmPromotionUsed=true;}catch(e){}}
-  else if(fps<38&&GFX.q>1){GFX.lowT+=sec;cmCadenceVeryLow=fps<24?cmCadenceVeryLow+sec:0;if(GFX.lowT>=4||cmCadenceVeryLow>=1.5){if(cmApplyQuality(1)){GFX.lowT=cmCadenceVeryLow=0;}}}else GFX.lowT=cmCadenceVeryLow=0;
+  const sec=cmCadenceMs/1000,fpsMean=cmCadenceFrames/sec,worst=cmCadenceWorst,med=cmMedian181();cmCadenceMs=cmCadenceFrames=cmCadenceWorst=0;cmIvN181=0;
+  if(sec>2||fpsMean>1000){cmCadenceReset();return;}
+  GFX.fpsA=fpsMean;
+  /* Rév.181 : décisions sur la médiane des images (un à-coup d'événement ne compte pas) ; pendant 1,5 s après un événement du jeu, une alerte ou une perte de focus, aucune baisse sauf effondrement (< 12 i/s). */
+  const fps=med>0?Math.min(fpsMean*2,1000/med):fpsMean,calm=now>=cmBusy181||fps<12;cmSlowWatch177(fps,sec,now);
+  if(cmFresh181){cmFresh181=false;cmRetryUp181(now);}
+  if(cmQ2Lock178){/* Rév.178 : la qualité 1 n'a pas accéléré ce téléphone : on garde la qualité 2 pour la session. */}
+  else if(CM_ADAPT){try{const before=GFX.q;/* Rév.179 : en qualité 1, une fenêtre avec un à-coup isolé (décodage d'image, ramasse-miettes) compte normalement ; seul un gel de plus de 120 ms fait ignorer la fenêtre, sans effacer les secondes déjà gagnées vers la qualité 2. */if(calm||fps>=19)CM_ADAPT.sample(fps,sec,true,'unknown',!(GFX.rung>0));cmDropCheck178(before,fps,sec);}catch(e){}}
+  else if(fps<22&&GFX.q>1){GFX.lowT+=sec;cmCadenceVeryLow=fps<12?cmCadenceVeryLow+sec:0;if(GFX.lowT>=4||cmCadenceVeryLow>=1.5){if(cmApplyQuality(1)){GFX.lowT=cmCadenceVeryLow=0;}}}else GFX.lowT=cmCadenceVeryLow=0;
   // v53.2 : dernier palier — toujours lent en qualité basse : rendu à 1 pixel par point CSS (reste actif pour la session).
-  if(GFX.q===1&&!GFX.lowRes&&fps<30){GFX.lowResT=(GFX.lowResT||0)+sec;if(GFX.lowResT>=5){GFX.lowRes=true;try{resize();}catch(e){}cmGfxMem69();}}else GFX.lowResT=0;
+  cmLadder180(fps,sec,worst,now,calm);
 }
 // Lot157: optional atmospheric motion stops during pause and respects reduced motion.
 function updAmbient(dt){if(!META.set.fx||GFX.q<2||window.RMOT){GFX.amb.length=0;return false;}if(mode==='run'&&run&&(run.paused||run.done))return false;const fl=PL().flora,n=fl==='cactus'?30:fl==='ice'?70:45;const A=GFX.amb;if(A.length>n)A.length=n;while(A.length<n)A.push(newMote(true));
@@ -2317,7 +2392,7 @@ function cmFrameTickP8(now){cmFrameId=null;frame(now);}
 let cmFrameRebase82=false;
 function cmFrameSuspended82(){return cmPageSuspended168();}
 function cmScheduleFrame(){if(frame.tripped||cmFrameId!==null||cmFrameBusy||cmFrameSuspended82())return;cmFrameId=requestAnimationFrame(cmFrameTickP8);}
-function cmFrameLifecycle82(){cmFrameRebase82=true;CM_CLOCK52.reset();CM_FRAME47.gap();cmCadenceReset();cmPerfReset();
+function cmFrameLifecycle82(){cmFrameRebase82=true;cmCapLast179=0;cmCapPrev179=0;CM_CLOCK52.reset();CM_FRAME47.gap();cmCadenceReset();cmPerfReset();
   if(cmFrameSuspended82()){if(cmFrameId!==null){cancelAnimationFrame(cmFrameId);cmFrameId=null;}try{window.cmResetDecorMotion149?.();}catch(_){}return;}
   cmScheduleFrame();}
 function cmRenderNotice(){try{modal('<div class="nm">'+_t('⚠️ Problème d’affichage')+'</div><p class="mu">'+_t('Le jeu est suspendu pour protéger ta progression.')+'</p>',[[_t('Continuer'),()=>frameRestart()],[_t('Recharger'),()=>{try{runPend();if(save())location.reload();else cmRenderNotice();}catch(_){cmRenderNotice();}}]]);}catch(_){} }
@@ -2350,7 +2425,7 @@ function cmPerfNote(now,js){const P=CM_PERF;if(document.hidden){cmPerfReset();re
     let mem='';try{if(performance.memory)mem=' · tas '+Math.round(performance.memory.usedJSHeapSize/1048576)+' Mo';}catch(e){}
     P.lines=['ips '+fps+' · image p95 '+Math.round(q(f,.95))+' ms · max '+Math.round(f[f.length-1]||0),
       'JS moy '+(j.reduce((a,b)=>a+b,0)/(j.length||1)).toFixed(1)+' · p95 '+q(j,.95).toFixed(1)+' ms',
-      'qualité '+GFX.q+(GFX.lowRes?' bas':'')+' · DPR '+(+DPR).toFixed(2)+' · '+cv.width+'×'+cv.height+' · chgt '+(GFX.qChanges||0),
+      'qualité '+GFX.q+((GFX.rung|0)?' palier '+(GFX.rung|0):'')+' · DPR '+(+DPR).toFixed(2)+' · '+cv.width+'×'+cv.height+' · chgt '+(GFX.qChanges||0),
       'héros '+(window.CM_HPATH||'-')+' · outil '+((typeof curTool==='function'&&curTool().id)||'-')+' · '+mode+mem,
       (()=>{try{const g=window.CM_GROUND53&&CM_GROUND53.info();return g?'sol '+(g.valid?'cache':'direct')+' · défil '+g.scroll+' · refait '+g.full+' · reprise '+((window.CM_REBUILD57&&CM_REBUILD57.n)||0):'sol -';}catch(e){return 'sol ?';}})()+' · v53.4',
       /* Rév.162 : ligne son — coupures (underruns) et latence via AudioContext.playbackStats (Chrome), sons actifs */
@@ -2359,7 +2434,15 @@ function cmPerfNote(now,js){const P=CM_PERF;if(document.hidden){cmPerfReset();re
   if(!P.lines)return;try{cx.save();cx.setTransform(DPR,0,0,DPR,0,0);cx.globalAlpha=1;cx.globalCompositeOperation='source-over';cx.filter='none';cx.shadowBlur=0;
     cx.fillStyle='rgba(0,0,0,.72)';cx.fillRect(4,H*.16,Math.min(W-8,300),P.lines.length*14+8);cx.fillStyle='#7f7';cx.font='600 11px monospace';cx.textAlign='left';cx.textBaseline='top';
     P.lines.forEach((l,i)=>cx.fillText(l,9,H*.16+5+i*14));}catch(e){}finally{try{cx.restore();}catch(e){}}}
-function frame(now){if(frame.tripped||cmFrameBusy||cmFrameSuspended82())return;cmFrameBusy=true;try{if(!Number.isFinite(now))throw Error('invalid frame time');if(cmFrameRebase82){lastT=now;cmFrameRebase82=false;}if(!cx||cx.isContextLost?.()){cmRenderTrip('context lost');return;}const cmJ0=META.set&&META.set.perf?performance.now():null;frameInner(now);if(cmJ0!==null&&META.set&&META.set.perf)cmPerfNote(now,performance.now()-cmJ0);else if(CM_PERF.at!==null)cmPerfReset();frame.err=0;}catch(e){try{console.error(e);}catch(_){}CM_CLOCK52.reset();CM_FRAME47.abort();frame.err=(frame.err||0)+1;const at=performance.now();cmFaultTimes=cmFaultTimes.filter(t=>at-t<=10000);cmFaultTimes.push(at);if(cmFaultTimes.length>=3){cmRenderTrip(e);return;}try{cmResetCanvas();}catch(resetError){cmRenderTrip(resetError);}}finally{cmFrameBusy=false;cmScheduleFrame();}}
+/* Rév.179 : écrans 120/144 Hz. Le navigateur appelle le dessin 120 fois par seconde : deux fois plus de travail pour la
+   carte graphique, le téléphone chauffe et se bride après 2–3 sorties (Android : « no benefit from the higher refresh rate,
+   only increased power consumption »). On mesure l'intervalle réel ; s'il est sous 10 ms, on dessine au plus ~60 fois/s. */
+let cmCapLast179=0,cmCapEma179=16.7,cmCapPrev179=0;
+function cmCapSkip179(now){if(!Number.isFinite(now))return false;
+ if(cmCapPrev179>0){const d=now-cmCapPrev179;if(d>0&&d<100)cmCapEma179=cmCapEma179*.9+d*.1;}cmCapPrev179=now;
+ if(cmCapEma179>=10||cmCapLast179<=0||now<cmCapLast179){cmCapLast179=now;return false;}
+ if(now-cmCapLast179<12){return true;}cmCapLast179=now;return false;}
+function frame(now){if(frame.tripped||cmFrameBusy||cmFrameSuspended82())return;if(cmCapSkip179(now)){cmScheduleFrame();return;}cmFrameBusy=true;try{if(!Number.isFinite(now))throw Error('invalid frame time');if(cmFrameRebase82){lastT=now;cmFrameRebase82=false;}if(!cx||cx.isContextLost?.()){cmRenderTrip('context lost');return;}const cmJ0=META.set&&META.set.perf?performance.now():null;frameInner(now);if(cmJ0!==null&&META.set&&META.set.perf)cmPerfNote(now,performance.now()-cmJ0);else if(CM_PERF.at!==null)cmPerfReset();frame.err=0;}catch(e){try{console.error(e);}catch(_){}CM_CLOCK52.reset();CM_FRAME47.abort();frame.err=(frame.err||0)+1;const at=performance.now();cmFaultTimes=cmFaultTimes.filter(t=>at-t<=10000);cmFaultTimes.push(at);if(cmFaultTimes.length>=3){cmRenderTrip(e);return;}try{cmResetCanvas();}catch(resetError){cmRenderTrip(resetError);}}finally{cmFrameBusy=false;cmScheduleFrame();}}
 function frameRestart(){if(!frame.tripped)return;CM_CLOCK52.reset();try{cmResetCanvas();}catch(_){cmRenderNotice();return;}frame.tripped=0;frame.err=0;cmFaultTimes=[];lastT=performance.now();const owner=cmPauseOwner,was=cmWasPaused;cmPauseOwner=null;cmWasPaused=false;if(owner&&run===owner&&mode==='run'&&!run.done){run.paused=false;if(was)try{pauseRun();}catch(_){run.paused=true;}}cmScheduleFrame();}
 cv.addEventListener('contextlost',()=>cmRenderTrip('context lost'));
 // Liste de profondeur réutilisable : aucune fermeture par objet visible, pas de rétention de l'ancien monde.
@@ -3047,7 +3130,11 @@ $('bSet').onclick=()=>{AU.init();AU.click();openSettings();};
 $('bMenu').onclick=()=>{AU.click();modal(_t('<div class="nm">Pause</div>'),[[_t('⚙ Paramètres'),openSettings,'s'],[_t('🏠 Menu principal'),()=>{save();setMode('menu');},'s'],[_t('Reprendre')]]);};
 function markLang(){const ml=document.getElementById('menuLangs');if(ml&&!ml.children.length)ml.innerHTML=LANGS.map(([l,n])=>'<button data-l="'+l+'" onclick="setLang(\''+l+'\')">'+n+'</button>').join('');document.querySelectorAll('.langs button').forEach(b=>b.classList.toggle('on',b.dataset.l===LANG));}
 /* v52f (Claude, benchmark §8) : « Nouveautés » lisibles dans le jeu — affichées une fois par version au hub (hors tutoriel), puis depuis ⚙ Paramètres. */
-const NEWS=[{id:'v71',items:[
+const NEWS=[{id:'v72',items:[
+  _t('✨ Image plus nette : le jeu reste en haute qualité et n’y renonce plus pour un simple à-coup.'),
+  _t('🚀 Plus fluide et moins de chauffe : affichage limité à 60 images par seconde sur les écrans 120 Hz, transitions de qualité en douceur.'),
+  _t('🔁 Si le jeu saccade après être revenu dessus, un bouton propose de le relancer en gardant ta partie.')]},
+ {id:'v71',items:[
   _t('🎯 Après la fin du jeu, l’objectif te guide vers le mystère des Anciens et l’Odyssée.'),
   _t('🛠️ L’outil choisi reste bien en main, dans toutes les directions.'),
   _t('🎒 Le sac ne dépasse plus sa limite avec les météorites et les géodes.'),
@@ -3492,6 +3579,19 @@ function launch(){if(!S||mode!=='hub'||isVisit()||S.parts.length<PL().parts.leng
       enqueue(()=>modal(_t('<div style="font-size:44px">🪐</div><div class="nm" style="font-size:17px">Atterrissage sur ')+PL().n+'</div><p class="mu">'+PL().d+_t('. Nouveaux minerais : ')+PL().ores.map(o=>ORES[o].n).join(', ')+'.</p><div class="big">+'+g+_t(' ✦</div><p class="mu">Dépense tes éclats dans l’Héritage pour repartir plus fort.</p>')+(Date.now()-(META.lastBackup||0)>7*864e5?'<p class="mu" style="color:var(--cy)">💾 '+_t('Conseil : fais une sauvegarde de secours dans ⚙ Paramètres, pour ne jamais perdre ta partie.')+'</p>':''),[[_t('✦ Ouvrir l’Héritage'),openPrestige]]));},{from,to:S.planet});}]]);
 }
 
+/* Rév.177 : bandeau « Relancer » au vaisseau quand le jeu est resté saccadé après un retour d'arrière-plan. */
+let cmRelaunchShown177=false;
+function cmRelaunchCheck177(){try{if(cmRelaunchShown177||!cmRelaunch177||mode!=='hub'||document.hidden)return;cmRelaunchShown177=true;
+ const b=document.createElement('div');b.id='cmRelaunch177';b.setAttribute('role','alert');
+ b.style.cssText='position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translateX(-50%);z-index:9999;max-width:92vw;width:360px;box-sizing:border-box;padding:12px 14px;border-radius:14px;background:rgba(14,12,40,.96);border:2px solid #7fe3ff;color:#fff;font:600 14px/1.35 system-ui,sans-serif;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.5)';
+ const t=document.createElement('div');t.textContent=_t('Le jeu saccade ? Relance-le pour retrouver la fluidité.');t.style.marginBottom='10px';
+ const go=document.createElement('button');go.textContent=_t('Relancer');go.style.cssText='margin:0 6px;padding:8px 16px;border-radius:10px;border:0;background:#ffd65a;color:#1a1030;font:700 14px system-ui,sans-serif';
+ const no=document.createElement('button');no.textContent=_t('Plus tard');no.style.cssText='margin:0 6px;padding:8px 16px;border-radius:10px;border:1px solid #7fe3ff;background:transparent;color:#fff;font:600 14px system-ui,sans-serif';
+ go.onclick=()=>{go.disabled=true;try{save();}catch(e){}try{location.reload();}catch(e){}};
+ no.onclick=()=>{b.remove();};
+ b.append(t,go,no);document.body.appendChild(b);}catch(e){try{CM_EV.journal('RELAUNCH177',e);}catch(_){}}}
+/* Rév.178 : sans minuterie, vérifié à chaque retour au vaisseau. */
+try{CM_EV.on('mode.change',d=>{if(d&&d.vers==='hub')queueMicrotask(cmRelaunchCheck177);});}catch(e){}
 /* =====================================================================
    BOUTIQUE & ÉCONOMIE (passe saisonnier, tirelire, VIP, offres du jour)
    ===================================================================== */
@@ -3555,7 +3655,7 @@ function adChest(){if(cmChestDone57())return;const owner=S;MONET.rewarded(_t('Co
 function ecoLine(){ensureEco();const t=passTier(),pc=t>=PASS_T?100:Math.round(META.pass.xp%PASS_XP);return _t('<div class="mu" style="margin-top:8px;text-align:left">🎫 Passe Stellaire : palier <b style="color:var(--tx)">')+t+'</b>/'+PASS_T+' <span style="display:inline-block;width:70px;height:6px;border-radius:3px;background:rgba(255,255,255,.12);vertical-align:middle;overflow:hidden"><i style="display:block;height:100%;width:'+pc+_t('%;background:#c38bff"></i></span> · 🐷 Tirelire : <b style="color:var(--tx)">')+Math.floor(META.piggy)+'</b> ⭐</div>';}
 function offerRevive(){if(!run||run.done||mode!=='run')return;const cost=10+5*S.planet,owner=S,session=run;let redeemed=false;const valid=()=>!redeemed&&S===owner&&run===session&&mode==='run'&&!session.done&&session.paused&&session.t<=0;
   cmFenetre(_t('<div style="font-size:42px">🫁</div><div class="nm" style="font-size:18px">Plus d’oxygène !</div><p class="mu">Ton butin est en sécurité. Mais encore quelques secondes et tu pourrais en ramener plus…</p>'),
-    [['📺 +5 s',()=>{if(!valid())return;MONET.rewarded(_t('+5 s d’oxygène'),()=>{if(valid()){redeemed=true;revive(5);}});},'s'],['⭐ '+cost+' · +8 s',()=>{if(!valid())return;if(META.stars>=cost){if(!txn(()=>{META.stars-=cost;})){offerRevive();return;}revive(8);}else{run.paused=false;endRun();setTimeout(()=>cmMessage(_t('Pas assez d’étoiles ⭐')),300);}},''],[_t('Rentrer'),()=>{if(!valid())return;run.paused=false;endRun();},'s']]);}
+    [[(adFree()?'🎁':'📺')+' +5 s',()=>{if(!valid())return;MONET.rewarded(_t('+5 s d’oxygène'),()=>{if(valid()){redeemed=true;revive(5);}});},'s'],['⭐ '+cost+' · +8 s',()=>{if(!valid())return;if(META.stars>=cost){if(!txn(()=>{META.stars-=cost;})){offerRevive();return;}revive(8);}else{run.paused=false;endRun();setTimeout(()=>cmMessage(_t('Pas assez d’étoiles ⭐')),300);}},''],[_t('Rentrer'),()=>{if(!valid())return;run.paused=false;endRun();},'s']]);}
 function revive(sec){if(!run)return;run.paused=false;run.t=sec;run.total=Math.max(run.total,sec);const pp=iso(player.x,player.y,TH*2);floats.push({x:pp[0],y:pp[1],t:0,txt:'+'+sec+' s O₂ !',c:'#7fe3ff',s:19});CM_EV.emit('joueur.ranime',{});}
 let shopTab='offres';
 function ACC(){META.acc=META.acc||{lab:0,rep:0,exp:0,fond:0};for(const k of ['lab','rep','exp'])META.acc[k]=META.acc[k]||0;return META.acc;}
@@ -3582,7 +3682,7 @@ function shopOffers(){let h='';
   h+=_t('<div class="nm" style="margin:14px 2px 6px">🛍️ Boutique du jour <span class="mu">· nouvelles offres dans ')+durTxt(new Date(new Date().setHours(24,0,0,0))-Date.now())+'</span></div>';
   for(const o of dailyOffers()){const b=META.dshop.b.includes(o.id);h+='<div class="card"><div class="ct"><div class="ic">'+o.ic+'</div><div class="grow"><div class="nm">'+o.n+'</div>'+'</div><button class="btn" '+(b?'disabled':'')+' onclick="buyDaily(\''+o.id+'\')">'+(b?_t('Acheté'):SP(o.p))+'</button></div></div>';}
   const boostOn=S.boost>Date.now();
-  h+=_t('<div class="card"><div class="ct"><div class="ic">📺</div><div class="grow"><div class="nm">Butin ×2 pendant 15 min</div><div class="mu">')+(boostOn?_t('Actif encore ')+Math.ceil((S.boost-Date.now())/60000)+' min':(adFree()?_t('Gratuit'):_t('Regarde une courte publicité')))+'</div></div><button class="btn" '+(boostOn?'disabled':'')+_t(' onclick="adBoost()">Activer</button></div></div>');
+  h+=_t('<div class="card"><div class="ct"><div class="ic">🎁</div><div class="grow"><div class="nm">Butin ×2 pendant 15 min</div><div class="mu">')+(boostOn?_t('Actif encore ')+Math.ceil((S.boost-Date.now())/60000)+' min':(adFree()?_t('Gratuit'):_t('Regarde une courte publicité')))+'</div></div><button class="btn" '+(boostOn?'disabled':'')+_t(' onclick="adBoost()">Activer</button></div></div>');
   if(!META.pioneer){const p=PRODUCTS.find(z=>z.id==='pioneer');h+='<div class="card"><div class="ct"><div class="ic">🏅</div><div class="grow"><div class="nm">'+p.n+'</div><div class="mu">'+p.desc+'</div></div><button class="btn g" onclick="buyProd(\'pioneer\')">'+p.price+'</button></div></div>';}
   return h;}
 function shopPass(){const t=passTier(),pr=META.pass.prem;let h=_t('<div class="offer pass"><div class="ct"><div class="ic" style="font-size:30px">🎫</div><div class="grow"><div class="nm" style="font-size:16px">Passe Stellaire · saison ')+(seasonId()+1)+_t('</div><div class="mu">Se termine dans ')+durTxt(seasonLeft())+_t('. Gagne de l’XP en cassant des blocs (+1) et à chaque sortie (+10).</div><div class="pbar2"><i style="width:')+(t>=PASS_T?100:Math.round(META.pass.xp%PASS_XP))+_t('%;background:linear-gradient(90deg,#8a5cff,#ff6fa8)"></i></div><div class="mu">Palier ')+t+' / '+PASS_T+(t<PASS_T?' · '+Math.round(PASS_XP-META.pass.xp%PASS_XP)+_t(' XP avant le suivant'):_t(' · Passe terminé !'))+'</div></div></div>'+
@@ -3692,7 +3792,7 @@ function cmAfterBackground57(){try{if(cmPageSuspended168())return false;const aw
   const restore=cmResumeQuality83();
   try{if(window.cmGpuRebuild57)window.cmGpuRebuild57();}catch(_){}
   try{GFX.lightStatic=null;}catch(_){}
-  if(restore){GFX.lowRes=false;GFX.lowResT=0;GFX.dropRun=null;cmPromotionUsed=false;}
+  if(restore){GFX.lowRes=false;GFX.lowResT=0;GFX.rung=0;GFX.dropRun=null;cmPromotionUsed=false;}
   if(restore&&GFX.q<2){try{if(cmApplyQuality(2))CM_ADAPT?.reconcile?.(GFX.q);else resize();}catch(_){}}else{try{resize();}catch(_){}cmGfxMem69();}
   return true;}catch(e){return false;}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cmHiddenAt57=performance.now();});
@@ -4319,7 +4419,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){try{if(win
 function renderQuest(){ensureContracts();
   let h=seasonHTML()+famHTML()+deepHTML()+_t('<div class="card" style="text-align:center"><div style="font-size:30px">📋</div><div class="nm">Les contrats de LUMI</div><div class="mu">Remplis-les pendant tes sorties pour gagner des étoiles ⭐ et des ressources.</div></div>');
   S.contracts.forEach((c,i)=>{const done=c.p>=c.n;h+='<div class="card" data-quest-kind="contract" data-quest-state="'+(done?'available':'pending')+'"'+(done?' style="border-color:var(--ok)"':'')+'><div class="ct"><div class="ic">'+(c.k==='break'?gemHTML(c.t):c.k==='run'?'🎒':c.k==='loot'?'🎁':c.k==='poi'?'🗺️':c.k==='mon'?'👾':'🎯')+'</div><div class="grow"><div class="nm">'+cDesc(c)+_t('</div><div class="mu">Récompense : ⭐ ')+c.stars+' · '+gemHTML(c.rt)+c.rq+' '+ORES[c.rt].n+'</div><div class="pbar"><i style="width:'+(c.p/c.n*100)+'%;background:'+(done?'var(--ok)':'var(--ac)')+'"></i></div><div class="mu" style="margin-top:3px">'+c.p+' / '+c.n+'</div></div></div>'+
-    '<div class="row">'+(done?'<button class="btn g" style="width:100%" onclick="claimContract('+i+_t(')">Récupérer la récompense</button>'):'<button class="btn s" style="padding:6px 10px;font-size:12px" onclick="rerollContract('+i+_t(')">📺 Changer de contrat</button>'))+'</div></div>';});
+    '<div class="row">'+(done?'<button class="btn g" style="width:100%" onclick="claimContract('+i+_t(')">Récupérer la récompense</button>'):'<button class="btn s" style="padding:6px 10px;font-size:12px" onclick="rerollContract('+i+_t(')">🎁 Changer de contrat</button>'))+'</div></div>';});
   cmHubHTML93($('quest'),h);}
 // écran de statistiques
 function statsModal(){const t=curTool(),pct=v=>Math.round(v*100)+' %';
@@ -5686,7 +5786,7 @@ window.addEventListener('pageshow',()=>{if(cmWriterState==='released')cmWriterRe
  }).catch(()=>{});
 }</script>
 <script src="cinematiques/cinematiques-hd.js?v=102ae00d"></script>
-<script src="real/realiste.js?v=f92be2df"></script>
+<script src="real/realiste.js?v=4136b68b"></script>
 <script src="son/son2.js?v=afd37521"></script>
 </body>
 </html>

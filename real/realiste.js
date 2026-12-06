@@ -923,6 +923,21 @@ function cmRuinPulse65(X,top,w,h,k,t){
   const y=top+h*.23+Math.sin(t*2)*3*k;
   cx.save();try{cmPoiGlow('ruin',X,y,k,12*k);cx.fillStyle='#e8fbff';cx.beginPath();cx.moveTo(X,y-4*k);cx.lineTo(X+3*k,y);cx.lineTo(X,y+4*k);cx.lineTo(X-3*k,y);cx.closePath();cx.fill();}finally{cx.restore();}
 }
+/* Rév.182 : « ? » lumineux des lieux non découverts. Avant : texte + flou d'ombre redessinés 4 fois par image (les deux
+   opérations les plus chères du dessin 2D). Maintenant dessiné une fois dans une petite image à la finesse de l'écran, puis
+   réutilisé ; le scintillement passe par l'opacité (le flou suit l'opacité du texte, comme avant). */
+const QM182=new Map();
+function cmQMark182(k){try{const sc=cx.getTransform().a;if(!(sc>0)||!(k>0))return null;const fs=Math.round(14*k),bl=8*k,key=fs+'|'+Math.round(bl*4)+'|'+Math.round(sc*64);
+  const old=QM182.get(key);if(old){if(typeof cmStaticReady164!=='function'||(cmStaticReady164(old.c)&&cmStaticReady164(old.c2)))return old;QM182.delete(key);}
+  if(QM182.size>=12){for(const v of QM182.values()){v.c.width=v.c.height=0;v.c2.width=v.c2.height=0;}QM182.clear();}
+  const pad=Math.ceil(bl/sc*2.2+2),w=Math.ceil(fs*1.1)+2*pad,h=Math.ceil(fs*1.35)+2*pad,c=document.createElement('canvas');
+  c.width=Math.max(1,Math.ceil(w*sc));c.height=Math.max(1,Math.ceil(h*sc));const g=c.getContext('2d');if(!g||g.isContextLost?.())return null;
+  const sx=c.width/w,c2=document.createElement('canvas');c2.width=c.width;c2.height=c.height;const g2=c2.getContext('2d');if(!g2||g2.isContextLost?.())return null;
+  /* halo seul : le texte est dessiné hors de l'image, seule son ombre y tombe (décalage en pixels de l'appareil) */
+  g.setTransform(sx,0,0,c.height/h,0,0);g.font='900 '+fs+'px system-ui';g.textAlign='center';g.fillStyle='#fff';g.shadowColor='rgba(150,230,255,.9)';g.shadowBlur=bl;g.shadowOffsetX=10000*sx;g.fillText('?',w/2-10000,pad+fs);
+  /* « ? » seul, sans halo */
+  g2.setTransform(sx,0,0,c.height/h,0,0);g2.font=g.font;g2.textAlign='center';g2.fillStyle='#fff';g2.fillText('?',w/2,pad+fs);
+  if(typeof cmStaticWatch164==='function'){cmStaticWatch164(c,g);cmStaticWatch164(c2,g2);}const m={c,c2,w,h,ox:w/2,oy:pad+fs};QM182.set(key,m);return m;}catch(e){return null;}}
 function drawPOIR(p,t){if((p.t==='cache'||p.t==='passage')&&!poiVisible(p))return true;
   const W=POIW[p.t];if(!W)return false;const im=poiImg(p.t);if(!CM_ENGINE.image(im))return false;
   const q=iso(p.x,p.y),k=TW/60,X=q[0],Y=q[1],done=poiDone(p),w=W[0]*k,h=w*im.height/im.width,top=Y-h*W[1];
@@ -932,7 +947,7 @@ function drawPOIR(p,t){if((p.t==='cache'||p.t==='passage')&&!poiVisible(p))retur
   if(p.t==='ruines'&&!done)cmRuinPulse65(X,top,w,h,k,t);
   if(p.t==='cache'&&!done){const a=.5+.5*Math.sin(t*4);cx.strokeStyle='rgba(111,227,255,'+a+')';cx.lineWidth=2*k;cx.beginPath();cx.ellipse(X,Y,w*.52,w*.22,0,0,7);cx.stroke();}
   if(done&&p.t!=='passage'){cx.fillStyle='rgba(98,224,162,.95)';cx.font='900 '+Math.round(13*k)+'px system-ui';cx.textAlign='center';cx.fillText('✓',X+w*.42,top+14*k);}
-  else if(!done&&poiVisible(p)&&p.t!=='passage'){cx.font='900 '+Math.round(14*k)+'px system-ui';cx.textAlign='center';cx.lineWidth=3.5*k;cx.strokeStyle='rgba(0,0,0,.75)';cx.strokeText('?',X,top-4*k);cx.fillStyle='rgba(255,255,255,'+(.7+.3*Math.sin(t*3))+')';cx.shadowColor='rgba(150,230,255,.9)';cx.shadowBlur=(typeof GFX!=='undefined'&&GFX.q>1)?8*k:0;cx.fillText('?',X,top-4*k);cx.shadowBlur=0;}
+  else if(!done&&poiVisible(p)&&p.t!=='passage'){cx.font='900 '+Math.round(14*k)+'px system-ui';cx.textAlign='center';cx.lineWidth=3.5*k;cx.strokeStyle='rgba(0,0,0,.75)';cx.strokeText('?',X,top-4*k);const qa=.7+.3*Math.sin(t*3),qm=(typeof GFX!=='undefined'&&GFX.q>1)?cmQMark182(k):null;if(qm){cx.save();try{cx.globalAlpha*=qa;cx.drawImage(qm.c,X-qm.ox,top-4*k-qm.oy,qm.w,qm.h);cx.drawImage(qm.c2,X-qm.ox,top-4*k-qm.oy,qm.w,qm.h);}finally{cx.restore();}}else{cx.fillStyle='rgba(255,255,255,'+qa+')';cx.shadowColor='rgba(150,230,255,.9)';cx.shadowBlur=(typeof GFX!=='undefined'&&GFX.q>1)?8*k:0;cx.fillText('?',X,top-4*k);cx.shadowBlur=0;}}
   return true;}
 function drawWreckR(w,t){const im=poiImg('capsule');if(!CM_ENGINE.image(im))return false;
   const s=iso(w.x,w.y),k=TW/60,done=S.story.wrecks[S.planet],ww=64*k,h=ww*im.height/im.width,top=s[1]-h*.88;
@@ -1174,7 +1189,7 @@ function hook(){
   window.drawPlant=function(o,t){if(READY){try{if(drawDecorR(o,t))return;}catch(e){console.error(e);}}return ORIG.drawPlant.apply(this,arguments);};
   window.drawLumiS=function(x,y,k,t){if(READY){try{return drawLumiR(x,y,k,t);}catch(e){console.error(e);}}return ORIG.drawLumiS.apply(this,arguments);};
   window.hitOre=function(o,dmg,src,contactAim=null){const alive=o&&!o.dead,fl=floats.length;const r=ORIG.hitOre.apply(this,arguments);if(r===false)return r;
-    if(alive&&READY)try{const crit=floats.slice(fl).some(f=>f.txt==='CRITIQUE !');if(FAM[o.type])oreFX(o,crit,cmOreContact144(o,src,contactAim));if(crit){shake=Math.max(shake,5);if(typeof vib==='function')vib(18);}else if(typeof vib==='function'&&src==='pioche')vib(6);}catch(e){}
+    if(alive&&READY)try{const crit=floats.slice(fl).some(f=>f.crit||f.txt==='CRITIQUE !');if(FAM[o.type])oreFX(o,crit,cmOreContact144(o,src,contactAim));if(crit){shake=Math.max(shake,5);if(typeof vib==='function')vib(18);}else if(typeof vib==='function'&&src==='pioche')vib(6);}catch(e){}
     return r;};
   window.breakOre=function(o,src){const was=o&&!o.dead;const r=ORIG.breakOre.apply(this,arguments);
     if(was&&o.dead&&READY&&FAM[o.type]&&META.set.fx)try{chunkBurst(o);shake=Math.max(shake,3);if(typeof vib==='function')vib(14);}catch(e){}return r;};
