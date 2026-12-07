@@ -574,6 +574,7 @@ const GRI={},GRP={};
 function cmFallbackDrop55(o){if(o){o.pattern=null;cmStageFree55(o.stage);o.stage=null;}}
 function cmFallbackRelease55(keep=-1){if(keep!==0){const old=PAT;PAT=null;cmFallbackDrop55(old);}for(const k in GRP){if(Number(k)!==keep){const old=GRP[k];delete GRP[k];cmFallbackDrop55(old);}}}
 function cmFallbackPattern55(ctx,img,pi=null){let o=pi===null?PAT:GRP[pi];if(o&&o.ctx!==ctx){try{CM_GROUND53.release();}catch(_){}cmFallbackDrop55(o);if(pi===null)PAT=null;else delete GRP[pi];o=null;}
+ if(o&&o.img===img&&o.pattern&&!o.stage){if(o.restageAt195===undefined)o.restageAt195=performance.now()+1500;cmRestageTry195(o,img);}
  if(!o||o.img!==img){if(img&&typeof img.complete==='boolean'&&(!img.complete||!img.naturalWidth))return o?o.pattern:null;const s=cmStagePattern55(ctx,img);if(!s.pattern){cmStageFree55(s.stage);return o?o.pattern:null;}if(o){try{CM_GROUND53.release();}catch(_){}cmFallbackDrop55(o);}o={ctx,img,pattern:s.pattern,stage:s.stage};if(pi===null)PAT=o;else GRP[pi]=o;}return o.pattern;}
 function pIdx(){try{return S.planet;}catch(e){return 0;}}
 function grImg(i){if(!GRI[i]){const im=new Image();im.decoding='async';im.src=BASE+'gr'+i+'.webp';GRI[i]=im;}return GRI[i];}
@@ -606,6 +607,27 @@ window.cmStageReset55=function(){try{cmTerrainRelease();}catch(e){}};
 window.CM_REBUILD57={n:0};
 window.cmGpuRebuild57=function(){CM_REBUILD57.n++;try{cmTerrainRelease();}catch(e){}try{if(window.CM_GROUND53)CM_GROUND53.release();}catch(e){}};
 function cmStageFree55(c){try{if(c){c.width=0;c.height=0;}}catch(e){}}
+/* Rév.195 : le motif du sol doit passer par une copie intermédiaire (v57 : 60 i/s avec, 6–15 sans, S24 FE). Si la copie
+   a échoué, le motif vient directement de l'image : Chromium retire alors l'accélération de la toile qui le peint. On retente
+   la copie après 1,5 s puis 3 s (deux essais au plus par motif), seulement en sortie, page visible, copie autorisée et image
+   complète de taille raisonnable. Si l'essai rate, on garde le motif actuel (rien ne s'aggrave). */
+const CM_STAGE195={tries:0,ok:0,fail:0,last:''};
+function cmStageable195(img){try{const w=img&&(img.naturalWidth||img.width),h=img&&(img.naturalHeight||img.height);return cmStageOn55()&&w>0&&h>0&&w*h<=4194304&&(typeof img.complete!=='boolean'||img.complete);}catch(_){return false;}}
+function cmRestageTry195(o,img){try{if(!o||o.stage||!o.pattern||(o.restage195|0)>=2)return false;const now=performance.now();if(now<(o.restageAt195||0))return false;
+  if(document.hidden||mode!=='run'||!run||run.paused||run.done||!cmStageable195(img)||o.ctx.isContextLost?.())return false;
+  o.restage195=(o.restage195|0)+1;CM_STAGE195.tries++;const st=cmStagePattern55(o.ctx,img);
+  if(st.pattern&&st.stage){o.pattern=st.pattern;o.stage=st.stage;CM_STAGE195.ok++;CM_STAGE195.last='copie';try{CM_GROUND53.release();}catch(_){}try{CM_EV.journal('STAGE195',{ok:1,n:o.restage195});}catch(_){}return true;}
+  cmStageFree55(st.stage);o.restageAt195=now+3000;CM_STAGE195.fail++;CM_STAGE195.last='raté';try{CM_EV.journal('STAGE195',{ok:0,n:o.restage195});}catch(_){}return false;}catch(_){return false;}}
+let cmTerrainSrc195='aucun';
+window.cmTerrainSource195=()=>cmTerrainSrc195;
+window.CM_STAGE195=CM_STAGE195;
+/* Rév.195 : refaire tout de suite la copie du motif courant (renouvellement), sans passer par le sol de secours. */
+window.cmTerrainRestage195=function(){try{const o=terrainOwner;let done=false;
+  if(o&&o.pattern&&o.lease?.valid()&&cmStageable195(o.lease.value)&&!o.ctx.isContextLost?.()){const st=cmStagePattern55(o.ctx,o.lease.value);
+    if(st.pattern){const old=o.stage;o.pattern=st.pattern;o.stage=st.stage;cmStageFree55(old);o.restage195=0;o.restageAt195=performance.now()+1500;done=true;}else cmStageFree55(st.stage);}
+  try{cmFallbackRelease55();}catch(_){}
+  try{CM_GROUND53.release();}catch(_){}
+  return done;}catch(_){return false;}};
 function cmTerrainPattern(pi){
  if(!CM_COORD||!CM_TERRAIN)return null;
  if(terrainOwner&&(terrainOwner.pi!==pi||terrainOwner.ctx!==cx||!terrainOwner.port.valid()||cx.isContextLost?.()===true))cmTerrainRelease();
@@ -617,7 +639,7 @@ function cmTerrainPattern(pi){
    terrainOwner=o;
  }
  const o=terrainOwner;
- if(o.pattern&&o.lease?.valid())return o.pattern;
+ if(o.pattern&&o.lease?.valid()){cmRestageTry195(o,o.lease.value);return o.pattern;}
  if(o.pending||o.attempts>=3||performance.now()<o.next)return null;
  o.pending=true;o.attempts++;o.next=performance.now()+1500;
  let request;try{request=CM_TERRAIN.requestTerrain(o.port,'gr'+pi);}catch(e){o.pending=false;return null;}
@@ -625,7 +647,7 @@ function cmTerrainPattern(pi){
    if(!l)return;
    let accepted=false;
    try{if(terrainOwner!==o||!o.port.valid()||o.ctx!==cx||cx.isContextLost?.()===true)return;
-     const st=cmStagePattern55(o.ctx,l.value),pat=st.pattern;if(!pat){cmStageFree55(st.stage);throw Error('pattern');}cmStageFree55(o.stage);o.stage=st.stage;o.lease=l;o.pattern=pat;accepted=true;
+     const st=cmStagePattern55(o.ctx,l.value),pat=st.pattern;if(!pat){cmStageFree55(st.stage);throw Error('pattern');}cmStageFree55(o.stage);o.stage=st.stage;o.lease=l;o.pattern=pat;o.restage195=0;o.restageAt195=performance.now()+1500;accepted=true;
    }catch(e){}finally{if(!accepted)try{l.release();}catch(e){}}
  }).catch(()=>{}).finally(()=>{o.pending=false;});
  return null;
@@ -648,7 +670,7 @@ const CM_GROUND53=(()=>{let c=null,g=null,key='',stable=0,ax=0,ay=0,valid=false,
         g.setTransform(DPR,0,0,DPR,Mp,Mp);const o=iso(0,0);
         g.save();try{cmCoreTerrainRelief(g,terr,o);
           g.globalAlpha=.92;g.fillStyle=pat;g.fillRect(0,0,N,N);g.globalAlpha=1;}finally{g.restore();}
-        const p=PL(),m=TW*3+Mp/DPR+2;for(const cr of WORLD.craters){if(!inView(cr.x,cr.y,m))continue;const q=iso(cr.x,cr.y);drawCrater(q,cr.r*TW*.5,cr.r*TH*.5,cr,p);}
+        const p=PL(),m=TW*3+Mp/DPR+2,C193=window.CM_CULL193,v193=C193?C193.view(clipRects):null;for(const cr of WORLD.craters){if(!inView(cr.x,cr.y,m))continue;const q=iso(cr.x,cr.y);/* Rév.193 : seulement les cratères qui touchent les bandes à refaire */if(C193&&!C193.hit(v193,q[0],q[1],cr.r*TW*.5*1.4,cr.r*TH*.5*1.4)){C193.n.crSkip++;continue;}if(C193)C193.n.cr++;drawCrater(q,cr.r*TW*.5,cr.r*TH*.5,cr,p);}
       }finally{g.restore();}
     }finally{cx=pcx;cam.x=px;cam.y=py;}
   }
@@ -698,7 +720,7 @@ const CM_GROUND53=(()=>{let c=null,g=null,key='',stable=0,ax=0,ay=0,valid=false,
       }catch(e){return fail();}}
     cx.save();try{cx.setTransform(1,0,0,1,0,0);cx.imageSmoothingEnabled=false;cx.drawImage(c,Math.round(T.e)+sx-Mp,Math.round(T.f)+sy-Mp);}finally{cx.restore();}
     st.blit++;return true;}
-  return Object.freeze({draw(pat,terr,pi){try{return draw(pat,terr,pi);}catch(e){return fail();}},release,configure(on){off=!on;if(off)release();else retryAt=0;return !off;},info:()=>({on:!off,valid,bytes:c?c.width*c.height*4:0,...st})});})();
+  return Object.freeze({draw(pat,terr,pi){try{return draw(pat,terr,pi);}catch(e){return fail();}},release,begin(){retryAt=0;},configure(on){off=!on;if(off)release();else retryAt=0;return !off;},info:()=>({on:!off,valid,bytes:c?c.width*c.height*4:0,...st})});})();
 window.CM_GROUND53=CM_GROUND53;
 function drawGroundR(t){
   cmSceneImages(pIdx());
@@ -706,9 +728,10 @@ function drawGroundR(t){
   CM_DECOR48.warm(pIdx(),LACS[pIdx()],performance.now(),!document.hidden&&mode==='run'&&!!run&&!run.paused&&!run.done&&GFX.fpsA>=45);
   cmDerivedScope(pIdx());
   const pi=pIdx();let pat;
-  if(CM_COORD&&typeof CM_TERRAIN!=='undefined'&&CM_TERRAIN){pat=cmTerrainPattern(pi);if(!pat){if(pi===0)pat=cmFallbackPattern55(cx,IM.ground2);else return ORIG.drawGround(t);}}
+  if(CM_COORD&&typeof CM_TERRAIN!=='undefined'&&CM_TERRAIN){pat=cmTerrainPattern(pi);if(!pat){if(pi===0)pat=cmFallbackPattern55(cx,IM.ground2);else{cmTerrainSrc195='aucun';return ORIG.drawGround(t);}}}
   else{const gi=grImg(pi);if(GRP[pi]||gi.complete&&gi.naturalWidth)pat=cmFallbackPattern55(cx,gi,pi);else if(pi===0)pat=cmFallbackPattern55(cx,IM.ground2);else return ORIG.drawGround(t);}
-  if(!pat)return ORIG.drawGround(t);
+  if(!pat){cmTerrainSrc195='aucun';return ORIG.drawGround(t);}
+  {const o=terrainOwner;if(o&&o.pattern===pat)cmTerrainSrc195=o.stage?'copie':'image';else{const f=PAT&&PAT.pattern===pat?PAT:GRP[pi]&&GRP[pi].pattern===pat?GRP[pi]:null;cmTerrainSrc195=f?(f.stage?'secours-copie':'secours-image'):'?';}}
   // Retire the emergency ground only when a replacement is actually usable.
   if(PAT&&pat!==PAT.pattern){try{CM_GROUND53.release();}catch(_){}const old=PAT;PAT=null;cmFallbackDrop55(old);}
   const terr=terrCanvas(),o=iso(0,0);
@@ -1131,6 +1154,8 @@ function cmLakePaint49(g,p,L,f,im,centerX,y,w,h,flip){g.save();try{if(flip){g.tr
 
 function drawLakeR(pl,q,rx,ry,t){const p=pIdx(),L=lacSet(p);if(!L)return false;const f=Math.floor(t*4+(pl.seed||0)*8)%8,im=L[f];if(!im.complete||!im.naturalWidth)return false;
   const w=rx*2.55,h=w*im.height/im.width,flip=!!(((pl.x*3+pl.y*7)|0)%2),y=q[1]-h*.5;
+  /* Rév.193 : lac entièrement hors de la toile → rien à dessiner (compté comme fait, l'appelant ne repasse pas au dessin procédural) */
+  const C193=window.CM_CULL193;if(C193){if(!C193.hit(C193.view(null),q[0],q[1],w*.5,h*.5)){C193.n.lakeSkip++;return true;}C193.n.lake++;}
   if(!CM_COMMAND49.submit(cx,p,L,f,im,q[0],y,w,h,flip))cmLakePaint49(cx,p,L,f,im,q[0],y,w,h,flip);return true;}
 window.drawLakeR=drawLakeR;
 // Existing caches remain the owners. Retire only images exclusive to a previous world.

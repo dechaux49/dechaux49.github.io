@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta name="cm-version" content="v72">
+<meta name="cm-version" content="v73">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#05040b">
@@ -1287,14 +1287,30 @@ function drawCrater(q,rx,ry,cr,p){const pal=cmGroundPalette71(p);cx.save();try{c
   {const g=cx.createRadialGradient(q[0]+rx*.08,q[1]+ry*.12,1,q[0]+rx*.08,q[1]+ry*.12,rx*.55);g.addColorStop(0,pal.b62);g.addColorStop(1,pal.b42);cx.fillStyle=g;craterPath({0:q[0]+rx*.08,1:q[1]+ry*.14},rx,ry,sd+3,.55);cx.fill();}
   // arête éclairée en bas à droite
   cx.save();try{craterPath(q,rx,ry,sd,1);cx.clip();cx.strokeStyle=pal.a135;cx.globalAlpha=.35;cx.lineWidth=Math.max(1.5,rx*.05);craterPath({0:q[0]-rx*.04,1:q[1]-ry*.06},rx,ry,sd,1);cx.stroke();}finally{cx.restore();}cx.globalAlpha=1;}finally{cx.restore();}}
+/* Rév.193 : tri précis hors écran (idée des candidats ChatGPT 04 et 06, réécrite). On garde le test historique (inView) et on
+   ajoute un test sur l'emprise réelle de l'objet, en pixels de la toile, avec 4 pixels de marge. Un objet écarté ne toucherait
+   aucun pixel : l'image est identique. Repli sur le chemin historique si la transformation tourne ou si une ombre ou un filtre
+   pourrait déborder. CM_CULL193.on=false coupe le tri ; CM_CULL193.info() donne les compteurs. */
+const CM_CULL193=(()=>{const n={cr:0,crSkip:0,pool:0,poolSkip:0,lake:0,lakeSkip:0,dec:0,decSkip:0};
+ function view(rects){try{if(!CM_CULL193.on||!cx)return null;const T=cx.getTransform();
+   if(T.b!==0||T.c!==0||!(T.a>0)||!(T.d>0)||!Number.isFinite(T.a+T.d+T.e+T.f))return null;
+   if(cx.shadowBlur||cx.shadowOffsetX||cx.shadowOffsetY)return null;if(typeof cx.filter==='string'&&cx.filter!=='none')return null;
+   const W2=cx.canvas.width,H2=cx.canvas.height;if(!(W2>0&&H2>0))return null;const R=rects&&rects.length?rects:[[0,0,W2,H2]];
+   const box=[];for(const r of R){const m=4;box.push((r[0]-m-T.e)/T.a,(r[0]+r[2]+m-T.e)/T.a,(r[1]-m-T.f)/T.d,(r[1]+r[3]+m-T.f)/T.d);}return box;}catch(_){return null;}}
+ // true = l'objet peut toucher la zone (on le dessine) ; une vue nulle dessine toujours.
+ function hit(v,x,y,hx,hy){if(!v)return true;if(!(Number.isFinite(x+y+hx+hy)))return true;for(let i=0;i<v.length;i+=4){if(x+hx>v[i]&&x-hx<v[i+1]&&y+hy>v[i+2]&&y-hy<v[i+3])return true;}return false;}
+ return {on:true,n,view,hit,info:()=>({on:CM_CULL193.on,...n}),reset(){for(const k in n)n[k]=0;}};})();
+window.CM_CULL193=CM_CULL193;
 function drawGround(t,decorOnly=false){
   const p=PL();const pal=cmGroundPalette71(p);
   if(!decorOnly){const o=iso(0,0);cx.save();try{cx.transform(TW/2,TH/2,-TW/2,TH/2,o[0],o[1]);cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='low';cx.drawImage(terrCanvas(),-6,-6,N+12,N+12);}finally{cx.restore();}}
+  const cv193=CM_CULL193.view(null),N193=CM_CULL193.n;
   if(!(decorOnly&&window.CM_GROUND_HAS_CRATERS))for(const cr of WORLD.craters){if(!inView(cr.x,cr.y,TW*3))continue;const q=iso(cr.x,cr.y),rx=cr.r*TW*.5,ry=cr.r*TH*.5;
+    /* Rév.193 : bourrelet = 1,22 × bosses 1,12 = 1,3664 rayon au plus → 1,4 */if(!CM_CULL193.hit(cv193,q[0],q[1],rx*1.4,ry*1.4)){N193.crSkip++;continue;}N193.cr++;
     drawCrater(q,rx,ry,cr,p);}
   const queuedLakes=window.cmLakeBegin49?.(cx)===true;let lakePassOK=false;
   try{
-  for(const pl of WORLD.pools){if(!inView(pl.x,pl.y,TW*3))continue;const q=iso(pl.x,pl.y),rx=pl.r*TW*.5,ry=pl.r*TH*.5;if(typeof drawLakeR==='function'&&drawLakeR(pl,q,rx,ry,t))continue;if(queuedLakes)window.cmLakeFlush49();let c1,c2;
+  for(const pl of WORLD.pools){if(!inView(pl.x,pl.y,TW*3))continue;const q=iso(pl.x,pl.y),rx=pl.r*TW*.5,ry=pl.r*TH*.5;if(typeof drawLakeR==='function'&&drawLakeR(pl,q,rx,ry,t))continue;if(queuedLakes)window.cmLakeFlush49();/* Rév.193 : tracés à 1,16 × bosses 1,12 + décalage 0,08 → 1,5 */if(!CM_CULL193.hit(cv193,q[0],q[1],rx*1.5,ry*1.5)){N193.poolSkip++;continue;}N193.pool++;let c1,c2;
     if(p.pool==='lava'){c1='rgb(255,'+Math.round(80+40*Math.sin(t*2+pl.seed*9))+',20)';c2='#ffe07a';}else if(p.pool==='gold'){c1='#c8901c';c2='#fff0a0';}else if(p.pool==='ice'){c1='#7fd6f0';c2='#eafcff';}else if(p.pool==='glow'){c1='#12a88c';c2='#b0fff2';}else if(p.pool==='water'){c1='#1e6fa8';c2='#8fe0ff';}else if(p.pool==='swamp'){c1='#3a5a20';c2='#9ad050';}else{c1='#05030c';c2='#7b4cff';}
     const sd=(pl.seed||((pl.x*3.7+pl.y*5.3)%10))*10;cx.fillStyle=pal.a45;craterPath({0:q[0],1:q[1]+ry*.06},rx,ry,sd,1.12);cx.fill();cx.fillStyle=pal.a115;cx.globalAlpha=.35;craterPath({0:q[0]-rx*.03,1:q[1]-ry*.08},rx,ry,sd,1.16);cx.fill();cx.globalAlpha=1;cx.fillStyle=pal.a45;craterPath({0:q[0],1:q[1]+ry*.06},rx,ry,sd,1.1);cx.fill();
     const g=cx.createRadialGradient(q[0],q[1],1,q[0],q[1],rx);g.addColorStop(0,c2);g.addColorStop(.55,c1);g.addColorStop(1,p.pool==='void'?'#000':c1);cx.fillStyle=g;craterPath(q,rx,ry,sd,1);cx.fill();
@@ -1309,9 +1325,9 @@ function drawGround(t,decorOnly=false){
   if(GFX.q>1)cmDrawGroundDecals118(t,p,pal);
 }
 function cmDrawGroundDecals118(t,p,pal){
-  const m=TW*1.2;
+  const m=TW*1.2,v193=CM_CULL193.view(null),N193=CM_CULL193.n;
   for(const d of WORLD.decals||[]){const dx=d.x-cam.x,dy=d.y-cam.y,sx=W/2+(dx-dy)*TW/2,sy=H*camSY+(dx+dy)*TH/2;
-    if(sx>-m&&sx<W+m&&sy>-m&&sy<H+m*2)drawDecal(d,t,sx,sy,p,pal);}
+    if(sx>-m&&sx<W+m&&sy>-m&&sy<H+m*2){/* Rév.193 : la plus grande famille tient dans ±39 k × ±24 k (k = TW/60 × taille) */const k=TW/60*d.s;if(!CM_CULL193.hit(v193,sx,sy,40*k,25*k)){N193.decSkip++;continue;}N193.dec++;drawDecal(d,t,sx,sy,p,pal);}}
 }
 function drawRock(o){const q=iso(o.x,o.y),p=PL(),r=TW*o.s*.5,X=q[0],Y=q[1];
   {let sg=CM_GRAD69.get('r'+r);if(!sg){if(CM_GRAD69.size>200)CM_GRAD69.clear();sg=cx.createRadialGradient(0,0,r*.1,0,0,r*1.4);sg.addColorStop(0,'rgba(0,0,0,.38)');sg.addColorStop(1,'rgba(0,0,0,0)');CM_GRAD69.set('r'+r,sg);}
@@ -1632,7 +1648,7 @@ function startRun(boss){
   const generationFailed=e=>{restoreDepart();try{DIAG.rec('RUN_GENERATION',e);}catch(_){}try{CM_EV.emit('terrain.impossible',{});}catch(_){}return false;};
   CM_TX85.notify('sortie.lancement',{});floats.length=0;
   CURWX=(!boss&&!DEEPF&&S.runs>=3&&Math.random()<.35)?WEATHER[Math.floor(Math.random()*WEATHER.length)]:null;
-  let initialOres;try{initialOres=spawnOres();if(!DEEPF&&!cmDeepOresValid(initialOres))throw Error('Invalid exploration terrain');}catch(e){return generationFailed(e);}
+  let initialOres;try{/* Rév.195 : niveau 0 explicite, jamais celui d'une sortie précédente */initialOres=spawnOres(0);if(!DEEPF&&!cmDeepOresValid(initialOres))throw Error('Invalid exploration terrain');}catch(e){return generationFailed(e);}
   try{run={t:(ST.o2()+(S.bonusO2||0))*cardMul('o2'),total:(ST.o2()+(S.bonusO2||0))*cardMul('o2'),ores:initialOres,gain:{},loot:[],stars:0,blocks:0,done:false,alarmT:0,stepT:0,card:boss?null:NEXTCARD};monSetup(boss);hazSetup();
   if(!boss&&S.runs>=3&&(run.card==='exc'||Math.random()<.28+.12*Math.max(0,GL('scan')-2)))spawnExceptional();
   // Noé is already included in ST.o2(), like the preparation display.
@@ -2427,7 +2443,9 @@ function cmPerfNote(now,js){const P=CM_PERF;if(document.hidden){cmPerfReset();re
       'JS moy '+(j.reduce((a,b)=>a+b,0)/(j.length||1)).toFixed(1)+' · p95 '+q(j,.95).toFixed(1)+' ms',
       'qualité '+GFX.q+((GFX.rung|0)?' palier '+(GFX.rung|0):'')+' · DPR '+(+DPR).toFixed(2)+' · '+cv.width+'×'+cv.height+' · chgt '+(GFX.qChanges||0),
       'héros '+(window.CM_HPATH||'-')+' · outil '+((typeof curTool==='function'&&curTool().id)||'-')+' · '+mode+mem,
-      (()=>{try{const g=window.CM_GROUND53&&CM_GROUND53.info();return g?'sol '+(g.valid?'cache':'direct')+' · défil '+g.scroll+' · refait '+g.full+' · reprise '+((window.CM_REBUILD57&&CM_REBUILD57.n)||0):'sol -';}catch(e){return 'sol ?';}})()+' · v53.4',
+      (()=>{try{const g=window.CM_GROUND53&&CM_GROUND53.info();return g?'sol '+(g.valid?'cache':'direct')+' · défil '+g.scroll+' · refait '+g.full+' · reprise '+((window.CM_REBUILD57&&CM_REBUILD57.n)||0):'sol -';}catch(e){return 'sol ?';}})(),
+      /* Rév.195 : comment le sol est peint (copie = bon cas, image = cas lent connu) et renouvellements faits */
+      (()=>{try{const st=window.CM_STAGE195||{};return 'motif '+((window.cmTerrainSource195&&cmTerrainSource195())||'-')+' · recopie '+(st.ok|0)+'/'+(st.tries|0)+' · renouv '+CM_RENEW195.info().count;}catch(e){return 'motif ?';}})(),
       /* Rév.162 : ligne son — coupures (underruns) et latence via AudioContext.playbackStats (Chrome), sons actifs */
       (()=>{try{const c=AU&&AU.ctx;if(!c)return 'son -';const st=c.playbackStats;let t='son '+c.state+' · voix '+AU.sfxCount()+'/'+AU.voices.size;if(st){t+=' · coupures '+st.underrunEvents+' ('+Math.round(st.underrunDuration*1000)+' ms) · lat '+Math.round(st.averageLatency*1000)+' ms';}else t+=' · lat '+Math.round(((c.baseLatency||0)+(c.outputLatency||0))*1000)+' ms';return t;}catch(e){return 'son ?';}})()];
     P.ft.length=0;P.js.length=0;}
@@ -2442,7 +2460,38 @@ function cmCapSkip179(now){if(!Number.isFinite(now))return false;
  if(cmCapPrev179>0){const d=now-cmCapPrev179;if(d>0&&d<100)cmCapEma179=cmCapEma179*.9+d*.1;}cmCapPrev179=now;
  if(cmCapEma179>=10||cmCapLast179<=0||now<cmCapLast179){cmCapLast179=now;return false;}
  if(now-cmCapLast179<12){return true;}cmCapLast179=now;return false;}
-function frame(now){if(frame.tripped||cmFrameBusy||cmFrameSuspended82())return;if(cmCapSkip179(now)){cmScheduleFrame();return;}cmFrameBusy=true;try{if(!Number.isFinite(now))throw Error('invalid frame time');if(cmFrameRebase82){lastT=now;cmFrameRebase82=false;}if(!cx||cx.isContextLost?.()){cmRenderTrip('context lost');return;}const cmJ0=META.set&&META.set.perf?performance.now():null;frameInner(now);if(cmJ0!==null&&META.set&&META.set.perf)cmPerfNote(now,performance.now()-cmJ0);else if(CM_PERF.at!==null)cmPerfReset();frame.err=0;}catch(e){try{console.error(e);}catch(_){}CM_CLOCK52.reset();CM_FRAME47.abort();frame.err=(frame.err||0)+1;const at=performance.now();cmFaultTimes=cmFaultTimes.filter(t=>at-t<=10000);cmFaultTimes.push(at);if(cmFaultTimes.length>=3){cmRenderTrip(e);return;}try{cmResetCanvas();}catch(resetError){cmRenderTrip(resetError);}}finally{cmFrameBusy=false;cmScheduleFrame();}}
+/* Rév.195 : renouvellement graphique en début de sortie (idée du filet de sécurité de ChatGPT, C07–C09, réécrite).
+   Constat (vidéo du 7/12, S24 FE) : Puits ou Cœur lancés en premier = 60 i/s ; lancés APRÈS une exploration = 3–4 i/s,
+   avec un JS de 5 ms par image : le temps part dans le dessin, pas dans le code. Chromium retire l'accélération d'une toile
+   qui peint un motif non accéléré, et ne la rend qu'à un rafraîchissement de la toile (issue 40652056) ; il refuse aussi
+   l'accélération aux nouvelles toiles au-delà d'un budget (25 toiles / 100 Mo sur Android dans son code historique).
+   Si la sortie reste lente (au moins 6 intervalles d'affilée >= 100 ms, 1,8 s cumulées, chaque intervalle compté au plus
+   1 s ; un pic isolé ne compte pas), on refait UNE fois par sortie ce que fait le retour d'arrière-plan : motif et cache du
+   sol, masque des lumières, atlas des décors, puis on rafraîchit la toile principale. Ni la qualité ni la finesse ne changent.
+   CM_RENEW195.on=false le coupe ; CM_RENEW195.info() donne l'état. */
+const CM_RENEW195=(()=>{let owner=null,last=-1,streak=0,sum=0,done=false,count=0,lastAt=0,lastWhy='';
+ function reset(){last=-1;streak=0;sum=0;}
+ function renew(why){count++;lastAt=performance.now();lastWhy=why;
+  try{window.cmReleaseDecor48?.();}catch(_){}
+  try{if(!(window.cmTerrainRestage195?.()))window.cmGpuRebuild57?.();}catch(_){}
+  try{if(GFX.lc){cmRetireSurface(GFX.lc);GFX.lc=null;GFX.lx=null;}GFX.lightStatic=null;}catch(_){}
+  try{cmResetCanvas();}catch(e){try{CM_EV.journal('RENEW195_FAIL',{e:String(e&&e.name||e)});}catch(_){}}
+  try{cmCadenceHold(1500);}catch(_){}
+  try{CM_EV.journal('RENEW195',{why,n:count});}catch(_){}}
+ function tick(now){
+  if(mode!=='run'||!run||run.done||run.paused||document.hidden||!Number.isFinite(now)){reset();return;}
+  if(owner!==run){owner=run;done=false;reset();/* nouvelle sortie : le délai de 2 s du cache du sol ne doit pas venir de la précédente */try{window.CM_GROUND53?.begin?.();}catch(_){}}
+  if(!CM_RENEW195.on)return;
+  if(done)return;
+  if(last<0||now<last){last=now;return;}
+  const d=now-last;last=now;
+  if(d>2500){reset();last=now;return;} // trou (pause, appel, volet) : on recommence la mesure
+  if(d>=100){streak++;sum+=Math.min(d,1000);if(streak>=6&&sum>=1800){done=true;reset();renew('lent '+Math.round(sum)+' ms');}}
+  else reset(),last=now;}
+ function leave(){owner=null;done=false;reset();}
+ return {on:true,tick,leave,renew,info:()=>({on:CM_RENEW195.on,count,lastAt,lastWhy,armed:!done})};})();
+window.CM_RENEW195=CM_RENEW195;
+function frame(now){if(frame.tripped||cmFrameBusy||cmFrameSuspended82())return;if(cmCapSkip179(now)){cmScheduleFrame();return;}cmFrameBusy=true;try{try{CM_RENEW195.tick(now);}catch(_){}if(!Number.isFinite(now))throw Error('invalid frame time');if(cmFrameRebase82){lastT=now;cmFrameRebase82=false;}if(!cx||cx.isContextLost?.()){cmRenderTrip('context lost');return;}const cmJ0=META.set&&META.set.perf?performance.now():null;frameInner(now);if(cmJ0!==null&&META.set&&META.set.perf)cmPerfNote(now,performance.now()-cmJ0);else if(CM_PERF.at!==null)cmPerfReset();frame.err=0;}catch(e){try{console.error(e);}catch(_){}CM_CLOCK52.reset();CM_FRAME47.abort();frame.err=(frame.err||0)+1;const at=performance.now();cmFaultTimes=cmFaultTimes.filter(t=>at-t<=10000);cmFaultTimes.push(at);if(cmFaultTimes.length>=3){cmRenderTrip(e);return;}try{cmResetCanvas();}catch(resetError){cmRenderTrip(resetError);}}finally{cmFrameBusy=false;cmScheduleFrame();}}
 function frameRestart(){if(!frame.tripped)return;CM_CLOCK52.reset();try{cmResetCanvas();}catch(_){cmRenderNotice();return;}frame.tripped=0;frame.err=0;cmFaultTimes=[];lastT=performance.now();const owner=cmPauseOwner,was=cmWasPaused;cmPauseOwner=null;cmWasPaused=false;if(owner&&run===owner&&mode==='run'&&!run.done){run.paused=false;if(was)try{pauseRun();}catch(_){run.paused=true;}}cmScheduleFrame();}
 cv.addEventListener('contextlost',()=>cmRenderTrip('context lost'));
 // Liste de profondeur réutilisable : aucune fermeture par objet visible, pas de rétention de l'ancien monde.
@@ -5786,7 +5835,7 @@ window.addEventListener('pageshow',()=>{if(cmWriterState==='released')cmWriterRe
  }).catch(()=>{});
 }</script>
 <script src="cinematiques/cinematiques-hd.js?v=102ae00d"></script>
-<script src="real/realiste.js?v=4136b68b"></script>
+<script src="real/realiste.js?v=799444fc"></script>
 <script src="son/son2.js?v=afd37521"></script>
 </body>
 </html>
