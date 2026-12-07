@@ -1,0 +1,45 @@
+2026-12-07 23:10:33,423 - INFO - Initializing model ...
+Downloading config.yaml:   0%|          | 0.00/987 [00:00<?, ?B/s]Downloading config.yaml: 100%|██████████| 987/987 [00:00<00:00, 8.33MB/s]
+Downloading model.ckpt:   0%|          | 0.00/1.68G [00:00<?, ?B/s]Downloading model.ckpt:   1%|▏         | 21.0M/1.68G [00:00<00:08, 196MB/s]Downloading model.ckpt:   4%|▍         | 62.9M/1.68G [00:00<00:05, 307MB/s]Downloading model.ckpt:   7%|▋         | 115M/1.68G [00:00<00:04, 376MB/s] Downloading model.ckpt:  10%|█         | 168M/1.68G [00:00<00:03, 409MB/s]Downloading model.ckpt:  14%|█▍        | 231M/1.68G [00:00<00:03, 465MB/s]Downloading model.ckpt:  17%|█▋        | 283M/1.68G [00:00<00:02, 474MB/s]Downloading model.ckpt:  20%|██        | 336M/1.68G [00:00<00:02, 466MB/s]Downloading model.ckpt:  23%|██▎       | 388M/1.68G [00:00<00:02, 462MB/s]Downloading model.ckpt:  27%|██▋       | 451M/1.68G [00:01<00:02, 489MB/s]Downloading model.ckpt:  31%|███       | 514M/1.68G [00:01<00:02, 510MB/s]Downloading model.ckpt:  34%|███▍      | 577M/1.68G [00:01<00:02, 501MB/s]Downloading model.ckpt:  38%|███▊      | 629M/1.68G [00:01<00:02, 445MB/s]Downloading model.ckpt:  41%|████      | 682M/1.68G [00:01<00:02, 433MB/s]Downloading model.ckpt:  44%|████▍     | 734M/1.68G [00:01<00:02, 442MB/s]Downloading model.ckpt:  48%|████▊     | 797M/1.68G [00:01<00:01, 475MB/s]Downloading model.ckpt:  51%|█████     | 849M/1.68G [00:01<00:01, 461MB/s]Downloading model.ckpt:  54%|█████▍    | 902M/1.68G [00:02<00:01, 413MB/s]Downloading model.ckpt:  57%|█████▋    | 954M/1.68G [00:02<00:01, 426MB/s]Downloading model.ckpt:  60%|██████    | 1.01G/1.68G [00:02<00:01, 447MB/s]Downloading model.ckpt:  63%|██████▎   | 1.06G/1.68G [00:02<00:01, 461MB/s]Downloading model.ckpt:  67%|██████▋   | 1.12G/1.68G [00:02<00:01, 495MB/s]Downloading model.ckpt:  71%|███████   | 1.18G/1.68G [00:02<00:00, 517MB/s]Downloading model.ckpt:  74%|███████▍  | 1.24G/1.68G [00:02<00:01, 317MB/s]Downloading model.ckpt:  76%|███████▋  | 1.28G/1.68G [00:03<00:01, 232MB/s]Downloading model.ckpt:  80%|████████  | 1.34G/1.68G [00:03<00:01, 290MB/s]Downloading model.ckpt:  83%|████████▎ | 1.38G/1.68G [00:03<00:00, 310MB/s]Downloading model.ckpt:  86%|████████▋ | 1.45G/1.68G [00:03<00:00, 362MB/s]Downloading model.ckpt:  89%|████████▉ | 1.50G/1.68G [00:03<00:00, 392MB/s]Downloading model.ckpt:  93%|█████████▎| 1.55G/1.68G [00:03<00:00, 409MB/s]Downloading model.ckpt:  96%|█████████▌| 1.60G/1.68G [00:03<00:00, 436MB/s]Downloading model.ckpt:  99%|█████████▉| 1.66G/1.68G [00:04<00:00, 450MB/s]Downloading model.ckpt: 100%|██████████| 1.68G/1.68G [00:04<00:00, 413MB/s]
+/opt/hostedtoolcache/Python/3.10.22/x64/lib/python3.10/site-packages/transformers/utils/generic.py:441: UserWarning: torch.utils._pytree._register_pytree_node is deprecated. Please use torch.utils._pytree.register_pytree_node instead.
+  _torch_pytree._register_pytree_node(
+The cache for model files in Transformers v4.22.0 has been updated. Migrating your old cache. This is a one-time only operation. You can interrupt this and resume the migration later on by calling `transformers.utils.move_cache()`.
+0it [00:00, ?it/s]0it [00:00, ?it/s]
+/opt/hostedtoolcache/Python/3.10.22/x64/lib/python3.10/site-packages/transformers/utils/generic.py:309: UserWarning: torch.utils._pytree._register_pytree_node is deprecated. Please use torch.utils._pytree.register_pytree_node instead.
+  _torch_pytree._register_pytree_node(
+Downloading config.json:   0%|          | 0.00/454 [00:00<?, ?B/s]Downloading config.json: 100%|██████████| 454/454 [00:00<00:00, 3.49MB/s]
+2026-12-07 23:10:41,415 - INFO - Initializing model finished in 7991.59ms.
+2026-12-07 23:10:41,415 - INFO - Processing images ...
+2026-12-07 23:10:41,421 - INFO - Processing images finished in 5.60ms.
+2026-12-07 23:10:41,421 - INFO - Running image 1/1 ...
+2026-12-07 23:10:41,421 - INFO - Running model ...
+2026-12-07 23:10:59,226 - INFO - Running model finished in 17804.73ms.
+2026-12-07 23:10:59,226 - INFO - Extracting mesh ...
+2026-12-07 23:11:47,565 - INFO - Extracting mesh finished in 48339.48ms.
+2026-12-07 23:11:47,565 - INFO - Baking texture ...
+2026-12-07 23:12:10,253 - INFO - Baking texture finished in 22687.89ms.
+2026-12-07 23:12:10,254 - INFO - Exporting mesh and texture ...
+2026-12-07 23:12:11,717 - INFO - Exporting mesh and texture finished in 1463.55ms.
+	Command being timed: "xvfb-run -a python run.py ../entree/heroine_face_gris.png --device cpu --no-remove-bg --foreground-ratio 0.85 --mc-resolution 320 --chunk-size 8192 --model-save-format obj --bake-texture --texture-resolution 2048 --output-dir ../sortie/heroine_face"
+	User time (seconds): 205.97
+	System time (seconds): 29.49
+	Percent of CPU this job got: 168%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:19.69
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 5507060
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 751
+	Minor (reclaiming a frame) page faults: 2097657
+	Voluntary context switches: 25863
+	Involuntary context switches: 7544
+	Swaps: 0
+	File system inputs: 135896
+	File system outputs: 3314080
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
