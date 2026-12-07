@@ -28,9 +28,24 @@ jobs:
         run: |
           cd triposr
           for f in ../entree/*_gris.png; do n=$(basename $f _gris.png); mkdir -p ../sortie/$n/0
-            /usr/bin/time -v xvfb-run -a python run.py $f --device cpu --no-remove-bg --foreground-ratio 0.85 --mc-resolution 256 --chunk-size 8192 --model-save-format glb --bake-texture --texture-resolution 2048 --output-dir ../sortie/$n 2> ../sortie/$n/journal_texture.txt || tail -40 ../sortie/$n/journal_texture.txt
+            /usr/bin/time -v xvfb-run -a python run.py $f --device cpu --no-remove-bg --foreground-ratio 0.85 --mc-resolution 320 --chunk-size 8192 --model-save-format obj --bake-texture --texture-resolution 2048 --output-dir ../sortie/$n 2> ../sortie/$n/journal_texture.txt || tail -40 ../sortie/$n/journal_texture.txt
           done
+      - name: Conversion en vrai GLB texturé
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          import glob,trimesh
+          from PIL import Image
+          for d in sorted(glob.glob('sortie/*/0')):
+              objs=glob.glob(d+'/mesh.obj')
+              if not objs: continue
+              m=trimesh.load(objs[0],file_type='obj',process=False,force='mesh')
+              mat=trimesh.visual.material.PBRMaterial(baseColorTexture=Image.open(d+'/texture.png'),metallicFactor=0.0,roughnessFactor=0.9)
+              m.visual=trimesh.visual.TextureVisuals(uv=m.visual.uv,material=mat)
+              m.export(d+'/modele.glb');print(d,m.vertices.shape,m.faces.shape)
+          PY
       - name: Reconstruction (couleurs aux sommets, secours)
+        if: false
         continue-on-error: true
         run: |
           cd triposr
