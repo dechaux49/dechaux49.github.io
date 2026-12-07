@@ -1,0 +1,30 @@
+2026-12-07 22:59:58,660 - INFO - Initializing model ...
+/opt/hostedtoolcache/Python/3.10.22/x64/lib/python3.10/site-packages/transformers/utils/generic.py:441: UserWarning: torch.utils._pytree._register_pytree_node is deprecated. Please use torch.utils._pytree.register_pytree_node instead.
+  _torch_pytree._register_pytree_node(
+/opt/hostedtoolcache/Python/3.10.22/x64/lib/python3.10/site-packages/transformers/utils/generic.py:309: UserWarning: torch.utils._pytree._register_pytree_node is deprecated. Please use torch.utils._pytree.register_pytree_node instead.
+  _torch_pytree._register_pytree_node(
+2026-12-07 23:00:03,677 - INFO - Initializing model finished in 5017.08ms.
+2026-12-07 23:00:03,678 - INFO - Processing images ...
+2026-12-07 23:00:03,685 - INFO - Processing images finished in 7.51ms.
+2026-12-07 23:00:03,685 - INFO - Running image 1/1 ...
+2026-12-07 23:00:03,685 - INFO - Running model ...
+2026-12-07 23:00:23,665 - INFO - Running model finished in 19980.19ms.
+2026-12-07 23:00:23,666 - INFO - Extracting mesh ...
+2026-12-07 23:00:57,285 - INFO - Extracting mesh finished in 33618.94ms.
+2026-12-07 23:00:57,285 - INFO - Exporting mesh ...
+Traceback (most recent call last):
+  File "/home/runner/work/dechaux49.github.io/dechaux49.github.io/triposr/run.py", line 190, in <module>
+    meshes[0].export(out_mesh_path)
+  File "/opt/hostedtoolcache/Python/3.10.22/x64/lib/python3.10/site-packages/trimesh/base.py", line 2862, in export
+    return export_mesh(mesh=self, file_obj=file_obj, file_type=file_type, **kwargs)
+  File "/opt/hostedtoolcache/Python/3.10.22/x64/lib/python3.10/site-packages/trimesh/exchange/export.py", line 85, in export_mesh
+    export = _mesh_exporters[file_type](mesh, **kwargs)
+  File "/opt/hostedtoolcache/Python/3.10.22/x64/lib/python3.10/site-packages/trimesh/exchange/gltf.py", line 198, in export_glb
+    tree, buffer_items = _create_gltf_structure(
+  File "/opt/hostedtoolcache/Python/3.10.22/x64/lib/python3.10/site-packages/trimesh/exchange/gltf.py", line 711, in _create_gltf_structure
+    nodes = scene.graph.to_gltf(scene=scene, mesh_index=mesh_index)
+  File "/opt/hostedtoolcache/Python/3.10.22/x64/lib/python3.10/site-packages/trimesh/scene/transforms.py", line 304, in to_gltf
+    if not util.allclose(matrix, _identity):
+  File "/opt/hostedtoolcache/Python/3.10.22/x64/lib/python3.10/site-packages/trimesh/util.py", line 2243, in allclose
+    return float((a - b).ptp()) < atol
+AttributeError: `ptp` was removed from the ndarray class in NumPy 2.0. Use np.ptp(arr, ...) instead.
