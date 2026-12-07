@@ -600,7 +600,8 @@ function cmStagePattern55(ctx,img){
  }catch(e){cmStageFree55(c);try{if(ctx.isContextLost?.())return {pattern:null,stage:null};const pattern=ctx.createPattern(img,'repeat');return {pattern:ctx.isContextLost?.()?null:pattern,stage:null};}catch(_){return {pattern:null,stage:null};}}
 }
 // NO GO v55 : sur le banc, le motif intermédiaire supprime la bascule mais triple le temps d'image (114 ms contre 30) et casse le cache sol. Laboratoire seulement (CM_STAGE55=true), mesure téléphone requise.
-/* v57 : mesuré sur téléphone (Galaxy S24 FE, 1/12) : 60 i/s en pleine qualité avec le motif intermédiaire, contre 6–15 i/s sans → activé par défaut ; META.set.stage57===false le coupe (réglage), CM_STAGE55===false aussi (labo). */function cmStageOn55(){try{if(window.CM_STAGE55===false)return false;if(window.CM_STAGE55===true)return true;return !(typeof META!=='undefined'&&!!META.set&&META.set.stage57===false);}catch(e){return true;}}
+/* v57 : mesuré sur téléphone (Galaxy S24 FE, 1/12) : 60 i/s en pleine qualité avec le motif intermédiaire, contre 6–15 i/s sans → activé par défaut ; META.set.stage57===false le coupe (réglage), CM_STAGE55===false aussi (labo). *//* Rév.207 (7/12) : le réglage « Essai » resté sur Non chez Quentin causait la chute à 4 i/s (motif tiré de l'image). La copie est désormais toujours active ; seul le laboratoire (CM_STAGE55===false) peut la couper. L'ancien choix enregistré est effacé. */function cmStageOn55(){try{return window.CM_STAGE55!==false;}catch(e){return true;}}
+try{if(typeof META!=='undefined'&&META&&META.set&&'stage57' in META.set){delete META.set.stage57;}}catch(e){}
 window.cmStageReset55=function(){try{cmTerrainRelease();}catch(e){}};
 /* v57 : après un passage en arrière-plan, Android peut retirer les ressources de la carte graphique ; sur téléphone (vidéo du 1/12, 12 h 49),
    le jeu revenait lent alors que le sol passait par la puce graphique. On reconstruit tous les motifs et surfaces dérivés à neuf. */
@@ -624,7 +625,7 @@ window.CM_STAGE195=CM_STAGE195;
 /* Rév.195 : refaire tout de suite la copie du motif courant (renouvellement), sans passer par le sol de secours. */
 window.cmTerrainRestage195=function(){try{const o=terrainOwner;let done=false;
   if(o&&o.pattern&&o.lease?.valid()&&cmStageable195(o.lease.value)&&!o.ctx.isContextLost?.()){const st=cmStagePattern55(o.ctx,o.lease.value);
-    if(st.pattern){const old=o.stage;o.pattern=st.pattern;o.stage=st.stage;cmStageFree55(old);o.restage195=0;o.restageAt195=performance.now()+1500;done=true;}else cmStageFree55(st.stage);}
+    /* Rév.202 (constat ChatGPT C08) : n'accepter qu'une vraie copie ; un motif direct pris sur l'image remplacerait une bonne copie par le chemin lent. */if(st.pattern&&st.stage){const old=o.stage;o.pattern=st.pattern;o.stage=st.stage;cmStageFree55(old);o.restage195=0;o.restageAt195=performance.now()+1500;done=true;}else cmStageFree55(st.stage);}
   try{cmFallbackRelease55();}catch(_){}
   try{CM_GROUND53.release();}catch(_){}
   return done;}catch(_){return false;}};

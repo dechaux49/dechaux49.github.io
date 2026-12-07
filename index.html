@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta name="cm-version" content="v73">
+<meta name="cm-version" content="v75">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#05040b">
@@ -2469,27 +2469,37 @@ function cmCapSkip179(now){if(!Number.isFinite(now))return false;
    1 s ; un pic isolé ne compte pas), on refait UNE fois par sortie ce que fait le retour d'arrière-plan : motif et cache du
    sol, masque des lumières, atlas des décors, puis on rafraîchit la toile principale. Ni la qualité ni la finesse ne changent.
    CM_RENEW195.on=false le coupe ; CM_RENEW195.info() donne l'état. */
+let cmRealloc197=0;
+function cmReallocCanvas197(){const w=cv.width,h=cv.height;if(!(w>1&&h>0))throw Error('canvas size');cv.width=1;cv.width=w;if(cv.height!==h)cv.height=h;
+ cx=cv.getContext('2d',{alpha:false});if(!cx||cx.isContextLost?.())throw Error('context unavailable');cx.setTransform(DPR,0,0,DPR,0,0);cmRealloc197++;return true;}
 const CM_RENEW195=(()=>{let owner=null,last=-1,streak=0,sum=0,done=false,count=0,lastAt=0,lastWhy='';
  function reset(){last=-1;streak=0;sum=0;}
  function renew(why){count++;lastAt=performance.now();lastWhy=why;
   try{window.cmReleaseDecor48?.();}catch(_){}
   try{if(!(window.cmTerrainRestage195?.()))window.cmGpuRebuild57?.();}catch(_){}
   try{if(GFX.lc){cmRetireSurface(GFX.lc);GFX.lc=null;GFX.lx=null;}GFX.lightStatic=null;}catch(_){}
-  try{cmResetCanvas();}catch(e){try{CM_EV.journal('RENEW195_FAIL',{e:String(e&&e.name||e)});}catch(_){}}
+  /* Rév.197 : vraie réallocation. Chromium ne fait qu'effacer une toile 2D quand on lui redonne la même largeur
+     (HTMLCanvasElement::Reset : « we can just clear it instead of reallocating ») ; seul un vrai changement de taille
+     jette la ressource et en crée une neuve. On passe donc la largeur à 1 puis on la remet, avant le prochain dessin.
+     Même élément, mêmes écouteurs, même taille, même finesse. */
+  try{cmReallocCanvas197();}catch(e){try{CM_EV.journal('RENEW195_FAIL',{e:String(e&&e.name||e)});}catch(_){}try{cmResetCanvas();}catch(_){}}
+  try{window.CM_GROUND53?.begin?.();}catch(_){}
+  try{if(typeof cmCanvasCheck==='function')cmCanvasCheck();}catch(_){}
   try{cmCadenceHold(1500);}catch(_){}
   try{CM_EV.journal('RENEW195',{why,n:count});}catch(_){}}
  function tick(now){
-  if(mode!=='run'||!run||run.done||run.paused||document.hidden||!Number.isFinite(now)){reset();return;}
-  if(owner!==run){owner=run;done=false;reset();/* nouvelle sortie : le délai de 2 s du cache du sol ne doit pas venir de la précédente */try{window.CM_GROUND53?.begin?.();}catch(_){}}
+  if(mode!=='run'||!run){owner=null;done=false;reset();return;}/* Rév.202 (ChatGPT C01) : ne plus retenir la sortie quittée */
+  if(run.done||run.paused||document.hidden||!Number.isFinite(now)){reset();return;}
+  if(owner!==run){owner=run;done=false;reset();/* nouvelle sortie : le délai de 2 s du cache du sol ne doit pas venir de la précédente */try{window.CM_GROUND53?.begin?.();}catch(_){}/* Rév.197 : signal de mémoire des toiles recalculé tout de suite (sinon jusqu'à 15 s de retard) */try{if(typeof cmCanvasCheck==='function')cmCanvasCheck();}catch(_){}}
   if(!CM_RENEW195.on)return;
   if(done)return;
   if(last<0||now<last){last=now;return;}
   const d=now-last;last=now;
   if(d>2500){reset();last=now;return;} // trou (pause, appel, volet) : on recommence la mesure
-  if(d>=100){streak++;sum+=Math.min(d,1000);if(streak>=6&&sum>=1800){done=true;reset();renew('lent '+Math.round(sum)+' ms');}}
+  if(d>=100){streak++;sum+=Math.min(d,1000);if(streak>=6&&sum>=1800){const total=sum;done=true;reset();renew('lent '+Math.round(total)+' ms');}/* Rév.202 (ChatGPT C02) : durée lue avant la remise à zéro */}
   else reset(),last=now;}
  function leave(){owner=null;done=false;reset();}
- return {on:true,tick,leave,renew,info:()=>({on:CM_RENEW195.on,count,lastAt,lastWhy,armed:!done})};})();
+ return {on:true,tick,leave,renew,info:()=>({on:CM_RENEW195.on,count,lastAt,lastWhy,armed:!done,realloc:cmRealloc197})};})();
 window.CM_RENEW195=CM_RENEW195;
 function frame(now){if(frame.tripped||cmFrameBusy||cmFrameSuspended82())return;if(cmCapSkip179(now)){cmScheduleFrame();return;}cmFrameBusy=true;try{try{CM_RENEW195.tick(now);}catch(_){}if(!Number.isFinite(now))throw Error('invalid frame time');if(cmFrameRebase82){lastT=now;cmFrameRebase82=false;}if(!cx||cx.isContextLost?.()){cmRenderTrip('context lost');return;}const cmJ0=META.set&&META.set.perf?performance.now():null;frameInner(now);if(cmJ0!==null&&META.set&&META.set.perf)cmPerfNote(now,performance.now()-cmJ0);else if(CM_PERF.at!==null)cmPerfReset();frame.err=0;}catch(e){try{console.error(e);}catch(_){}CM_CLOCK52.reset();CM_FRAME47.abort();frame.err=(frame.err||0)+1;const at=performance.now();cmFaultTimes=cmFaultTimes.filter(t=>at-t<=10000);cmFaultTimes.push(at);if(cmFaultTimes.length>=3){cmRenderTrip(e);return;}try{cmResetCanvas();}catch(resetError){cmRenderTrip(resetError);}}finally{cmFrameBusy=false;cmScheduleFrame();}}
 function frameRestart(){if(!frame.tripped)return;CM_CLOCK52.reset();try{cmResetCanvas();}catch(_){cmRenderNotice();return;}frame.tripped=0;frame.err=0;cmFaultTimes=[];lastT=performance.now();const owner=cmPauseOwner,was=cmWasPaused;cmPauseOwner=null;cmWasPaused=false;if(owner&&run===owner&&mode==='run'&&!run.done){run.paused=false;if(was)try{pauseRun();}catch(_){run.paused=true;}}cmScheduleFrame();}
@@ -3254,7 +3264,7 @@ function openSettings(){
     '<div class="set"><span>👁️ '+_t('Symboles sur les minerais (daltonisme)')+'</span><button class="btn s" style="padding:6px 10px" onclick="META.set.cb=!META.set.cb;save();openSettings()">'+(META.set.cb?_t('Oui'):_t('Non'))+'</button></div>'+'<div class="set"><span>🔠 '+_t('Taille du texte')+'</span><div class="langs cm-ts">'+CM_TS63.map(v=>'<button class="'+(cmTextSize63()===v?'on':'')+'" onclick="cmTextSize63('+v+');openSettings()">'+Math.round(v*100)+'\u00a0%</button>').join('')+'</div></div>'+'<div class="set"><span>🗑️ '+_t('Effacer toutes mes données')+'</span><button class="btn s" style="padding:6px 10px" onclick="wipeAll()">'+_t('Effacer')+'</button></div>'+'<div class="set"><span>🔒 '+_t('Confidentialité')+'</span><a class="btn s" style="padding:6px 10px;text-decoration:none" href="privacy.html" target="_blank" rel="noopener">'+_t('Lire')+'</a></div>'+'<div class="mu cm-credits20" dir="ltr" style="font-size:11px;line-height:1.45;margin:8px 4px 2px;text-align:center">♪ FluidR3 GM — Frank Wen (CC BY 3.0)</div>'+
     '<div class="set"><span>🎁 '+_t('Code cadeau')+'</span><button class="btn s" style="padding:6px 10px" onclick="openCode()">'+_t('Entrer')+'</button></div>'+'<div class="set"><span>📤 '+_t('Partager mes records')+'</span><button class="btn s" style="padding:6px 10px" onclick="shareRecords()">'+_t('Partager')+'</button></div>'+
     _t('<div class="set"><span>🧑‍🚀 Prénom : <b>')+esc(HERO())+_t('</b></span><button class="btn s" style="padding:6px 10px" onclick="askName((v,sx)=>{S.name=v;S.sex=sx;applyGender();save();toast(\'Bienvenue à bord, \'+v+\' !\');})">Changer</button></div>')+
-    '<div class="set"><span>📊 '+_t('Mesure de fluidité')+'</span><button class="btn s" style="padding:6px 10px" onclick="META.set.perf=!META.set.perf;cmPerfReset();save();openSettings()">'+(META.set.perf?_t('Oui'):_t('Non'))+'</button></div>'+(META.set.perf?'<div class="set"><span>📈 '+_t('Rapport détaillé (30 s)')+'</span><button class="btn s" style="padding:6px 10px" onclick="CM_PROFIL62.arm();$(\'modal\').classList.remove(\'show\')">'+_t('Mesurer')+'</button></div>':'')+(META.set.perf?'<div class="set"><span>🧪 '+_t('Essai : sol tracé par la puce graphique')+'</span><button class="btn s" style="padding:6px 10px" onclick="META.set.stage57=(META.set.stage57===false);try{cmStageReset55()}catch(e){};save();openSettings()">'+(META.set.stage57!==false?_t('Oui'):_t('Non'))+'</button></div>':'')+'<div class="set"><span>🆕 '+_t('Nouveautés')+'</span><button class="btn s" style="padding:6px 10px" onclick="$(\'modal\').classList.remove(\'show\');openNews()">'+_t('Voir')+'</button></div>'+
+    '<div class="set"><span>📊 '+_t('Mesure de fluidité')+'</span><button class="btn s" style="padding:6px 10px" onclick="META.set.perf=!META.set.perf;cmPerfReset();save();openSettings()">'+(META.set.perf?_t('Oui'):_t('Non'))+'</button></div>'+(META.set.perf?'<div class="set"><span>📈 '+_t('Rapport détaillé (30 s)')+'</span><button class="btn s" style="padding:6px 10px" onclick="CM_PROFIL62.arm();$(\'modal\').classList.remove(\'show\')">'+_t('Mesurer')+'</button></div>':'')+'<div class="set"><span>🆕 '+_t('Nouveautés')+'</span><button class="btn s" style="padding:6px 10px" onclick="$(\'modal\').classList.remove(\'show\');openNews()">'+_t('Voir')+'</button></div>'+
     _t('<div class="set"><span>🎬 Revoir l’introduction</span><button class="btn s" style="padding:6px 10px" onclick="$(\'modal\').classList.remove(\'show\');const back=mode==\'menu\'?\'menu\':\'hub\';playCine(\'intro\',()=>setMode(back));">Voir</button></div>')+
     _t('<div class="mu" style="text-align:left;margin-top:10px">💾 Code de sauvegarde (pour changer d’appareil)</div><textarea id="saveTxt"></textarea>')+
     '<div class="set"><span>💾 '+_t('Récupération des sauvegardes')+'</span><button class="btn s" onclick="cmRecoveryMenu120()">'+_t('Voir')+'</button></div>'+'<div class="set"><span>🩺 '+_t('Signaler un problème')+'</span><button class="btn s" style="padding:6px 10px" onclick="diagReport()">'+_t('Préparer')+'</button></div>'+'<div class="set"><span>📤 '+_t('Partager mon code de sauvegarde')+'</span><button class="btn s" style="padding:6px 10px" onclick="shareSave()">'+_t('Partager')+'</button></div>'+'<div class="set"><span>🧾 '+_t('Mes achats')+'</span><button class="btn s" style="padding:6px 10px" onclick="showPurchases()">'+_t('Voir')+'</button></div>'+_t('<div class="row"><button class="btn s" style="padding:6px 10px" onclick="expSave()">Copier</button><button class="btn s" style="padding:6px 10px" onclick="impSave()">Importer</button></div>')+'<div class="row"><button class="btn s" style="padding:6px 10px" onclick="fileSave()">📁 '+_t('Enregistrer un fichier')+'</button><button class="btn s" style="padding:6px 10px" onclick="fileLoad()">📂 '+_t('Charger un fichier')+'</button></div><div class="mu" style="text-align:left">'+(META.lastBackup?_t('Dernière sauvegarde : ')+new Date(META.lastBackup).toLocaleDateString():_t('Aucune sauvegarde de secours pour l’instant.'))+'</div>',
@@ -5835,7 +5845,7 @@ window.addEventListener('pageshow',()=>{if(cmWriterState==='released')cmWriterRe
  }).catch(()=>{});
 }</script>
 <script src="cinematiques/cinematiques-hd.js?v=102ae00d"></script>
-<script src="real/realiste.js?v=799444fc"></script>
+<script src="real/realiste.js?v=6788ae58"></script>
 <script src="son/son2.js?v=afd37521"></script>
 </body>
 </html>
