@@ -1,0 +1,43 @@
+name: labo-3d (héros 3D gratuit, TripoSR MIT, processeur seul)
+on:
+  push:
+    branches: [labo-3d]
+    paths: ['entree/**', '.github/workflows/labo3d.yml']
+permissions:
+  contents: write
+concurrency: { group: labo3d, cancel-in-progress: false }
+jobs:
+  tripo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.10' }
+      - name: Paquets système (rendu sans écran)
+        run: sudo apt-get update -q && sudo apt-get install -y -q xvfb libgl1-mesa-dri libglu1-mesa cmake build-essential
+      - name: PyTorch processeur + TripoSR (licence MIT)
+        run: |
+          pip install -q torch==2.3.1 torchvision==0.18.1 --index-url https://download.pytorch.org/whl/cpu
+          git clone -q https://github.com/VAST-AI-Research/TripoSR.git triposr
+          pip install -q omegaconf==2.3.0 Pillow einops==0.7.0 transformers==4.35.0 trimesh==4.0.5 huggingface-hub xatlas==0.0.9 moderngl==5.10.0 imageio[ffmpeg] rembg onnxruntime
+          pip install -q --no-build-isolation git+https://github.com/tatsy/torchmcubes.git
+      - name: Reconstruction (texture dépliée)
+        continue-on-error: true
+        run: |
+          cd triposr
+          for f in ../entree/*_gris.png; do n=$(basename $f _gris.png); mkdir -p ../sortie/$n
+            /usr/bin/time -v xvfb-run -a python run.py $f --device cpu --no-remove-bg --foreground-ratio 0.85 --mc-resolution 256 --chunk-size 8192 --model-save-format glb --bake-texture --texture-resolution 2048 --output-dir ../sortie/$n 2> ../sortie/$n/journal_texture.txt || tail -40 ../sortie/$n/journal_texture.txt
+          done
+      - name: Reconstruction (couleurs aux sommets, secours)
+        continue-on-error: true
+        run: |
+          cd triposr
+          for f in ../entree/*_gris.png; do n=$(basename $f _gris.png); mkdir -p ../sortie/${n}_couleurs
+            python run.py $f --device cpu --no-remove-bg --foreground-ratio 0.85 --mc-resolution 256 --chunk-size 8192 --model-save-format glb --output-dir ../sortie/${n}_couleurs 2> ../sortie/${n}_couleurs/journal.txt || tail -40 ../sortie/${n}_couleurs/journal.txt
+          done
+      - name: Rendre les résultats sur la branche
+        run: |
+          find sortie -type f | xargs ls -la
+          git config user.name "labo-3d"; git config user.email "labo-3d@users.noreply.github.com"
+          git add sortie && git commit -m "labo-3d : résultats TripoSR $(date -u +%FT%TZ)" && git push || echo "rien à pousser"
