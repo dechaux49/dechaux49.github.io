@@ -21,6 +21,7 @@ jobs:
           pip install -q torch==2.3.1 torchvision==0.18.1 --index-url https://download.pytorch.org/whl/cpu
           git clone -q https://github.com/VAST-AI-Research/TripoSR.git triposr
           pip install -q omegaconf==2.3.0 Pillow einops==0.7.0 transformers==4.35.0 trimesh==4.0.5 huggingface-hub xatlas==0.0.9 moderngl==5.10.0 imageio[ffmpeg] rembg onnxruntime
+          pip install -q scikit-build-core pybind11 ninja cmake
           pip install -q --no-build-isolation git+https://github.com/tatsy/torchmcubes.git
       - name: Reconstruction (texture dépliée)
         continue-on-error: true
