@@ -1174,8 +1174,10 @@ function cmPaiementsVerifies61(){return true;}
    4. MONÉTISATION (mode test : aucun paiement réel)
    ===================================================================== */
 const MONET={TEST:true,dg:null,det:{},
+ /* v77 (web) : bandeau de la boutique — '' = le retirer (vrais achats ou boutique fermée), texte = version navigateur, null = garder « Mode test » (poste de développement) */
+ bandeau77(){if(cmWeb77())return _t('🌐 Version navigateur : les achats se font dans l’appli Google Play.');if(!this.TEST||this.unavail)return '';return cmDevLocal77()?null:_t('🌐 Version navigateur : les achats se font dans l’appli Google Play.');},
  inApp(){if((document.referrer||'').startsWith('android-app://com.dechaux.mineurstellaire')){try{localStorage.setItem('cm_twa','1');}catch(e){}return true;}try{return localStorage.getItem('cm_twa')==='1';}catch(e){return false;}},
- async init(){if(!saveCanWrite())return;const gen=this.gen=(this.gen||0)+1;const twa=this.inApp()||('getDigitalGoodsService' in window);if(twa)this.unavail=true;this.det={};this.dg=null;this.TEST=true;if(!('getDigitalGoodsService' in window)){if(twa)cmShopOff63('noDG');return;}
+ async init(){if(!saveCanWrite())return;const gen=this.gen=(this.gen||0)+1;if(cmWeb77()){this.unavail=false;this.dg=null;this.det={};this.TEST=true;return;}const twa=this.inApp()||('getDigitalGoodsService' in window);if(twa)this.unavail=true;this.det={};this.dg=null;this.TEST=true;if(!('getDigitalGoodsService' in window)){if(twa)cmShopOff63('noDG');return;}
   let dg=null,err=null;try{dg=await window.getDigitalGoodsService('https://play.google.com/billing');}catch(e){err='DG:'+((e&&(e.name||e.message))||'?');}
   if(gen!==this.gen)return;this.dg=dg;if(err)this.err=err;
   if(!this.dg){if(twa)cmShopOff63(this.err||'DG');return;}this.TEST=false;
@@ -1196,7 +1198,7 @@ const MONET={TEST:true,dg:null,det:{},
   catch(e){for(const k of Object.keys(S))delete S[k];Object.assign(S,JSON.parse(bS));const o=JSON.parse(bM);for(const k of Object.keys(META))delete META[k];Object.assign(META,o);save.good=good;}
   finally{this.granting=false;}
   if(committed&&META.ph.length===1)setTimeout(()=>backupNudge('achat'),2500);return committed;},
- async restore(silent){if(!cmPaiementsVerifies61()){if(!silent)toast(_t('Paiement indisponible pour le moment. Réessaie plus tard.'));return;}if(this.restoring||!saveCanWrite())return;if(this.unavail){if(!silent){this.retry();toast(_t('Boutique Google Play indisponible pour le moment. Vérifie ta connexion, puis réessaie.'));}return;}if(!this.dg){if(!silent)toast(_t('Achats restaurés ✓'));return;}
+ async restore(silent){if(!cmPaiementsVerifies61()){if(!silent)toast(_t('Paiement indisponible pour le moment. Réessaie plus tard.'));return;}if(this.restoring||!saveCanWrite())return;if(cmWeb77()){if(!silent)toast(_t('🌐 Version navigateur : les achats se font dans l’appli Google Play.'));return;}if(this.unavail){if(!silent){this.retry();toast(_t('Boutique Google Play indisponible pour le moment. Vérifie ta connexion, puis réessaie.'));}return;}if(!this.dg){if(!silent)toast(_t('Achats restaurés ✓'));return;}
   this.restoring=true;const dg=this.dg,gen=this.gen,S0=S,M0=META;/* v77 (A13 ChatGPT) : profil remplacé pendant l'attente → on s'arrête ; un achat déjà donné finit sa consommation, les suivants restent chez Google pour la prochaine restauration */try{const ps=await dg.listPurchases();let ok=true;for(const pu of ps){if(this.dg!==dg||this.gen!==gen||S!==S0||META!==M0)return;const g=this.grant(pu.itemId,pu.purchaseToken);if(!g)ok=false;/* v57 : abonnement VIP renouvelé par Google Play (même jeton) → le VIP reste actif tant que Play liste l'abonnement */if(pu.itemId==='vip'&&g==='dup')cmVipRenew57();if(g&&!PERM_IDS.includes(pu.itemId)&&pu.itemId!=='vip')try{await dg.consume(pu.purchaseToken);}catch(e){ok=false;}}if(this.dg!==dg||this.gen!==gen)return;if(ps.length)try{renderHub();}catch(e){}if(!silent)toast(_t(ok?'Achats restaurés ✓':'Paiement indisponible pour le moment. Réessaie plus tard.'));}catch(e){if(!silent)toast(_t('Paiement indisponible pour le moment. Réessaie plus tard.'));}finally{this.restoring=false;}},
  async pay(prod){if(!cmPaiementsVerifies61()){toast(_t('Paiement indisponible pour le moment. Réessaie plus tard.'));return;}if(this.paying)return;if(!saveCanWrite()){saveBlockNotice();return;}const dg=this.dg;if(!dg||this.unavail||!this.det[prod.id])return;this.paying=true;try{const req=new PaymentRequest([{supportedMethods:'https://play.google.com/billing',data:{sku:prod.id}}],{total:{label:'Total',amount:{currency:'EUR',value:'0'}}});
    const res=await req.show();const token=res.details&&res.details.purchaseToken;let committed=false;
@@ -1208,10 +1210,12 @@ const MONET={TEST:true,dg:null,det:{},
  rewarded(label,cb){if(!S||typeof cb!=='function'||CM_TX85.busy()||this.rewardSession86)return false;if(adFree()){cb();return true;}const o=$('adov'),a={owner:S,run,mode,overlay:o,timer:null,n:3};this.rewardSession86=a;$('adtxt').textContent=label;o.classList.add('show');$('adcount').textContent=a.n;
   a.timer=setInterval(()=>{if(this.rewardSession86!==a)return;if(S!==a.owner||mode!==a.mode||run!==a.run){this.cancelReward();return;}if(--a.n<=0){$('adcount').textContent=0;this.cancelReward();if(!CM_TX85.busy())cb();}else $('adcount').textContent=a.n;},1000);return true;},
  /* v63 : nouvel essai de connexion à Google Play (au plus toutes les 15 s, ou tout de suite sur le bouton « Réessayer ») */
- retry(force,reconnected){if(!this.unavail||this.initing)return;const now=Date.now();if(!force&&!reconnected&&now-(this.lastTry||0)<15000)return;this.lastTry=now;this.initing=true;
+ retry(force,reconnected){if(cmWeb77()||!this.unavail||this.initing)return;const now=Date.now();if(!force&&!reconnected&&now-(this.lastTry||0)<15000)return;this.lastTry=now;this.initing=true;
   Promise.resolve().then(()=>cmInitGuard63(this.init())).catch(()=>{}).finally(()=>{this.initing=false;try{if(S&&mode==='hub')renderHub();}catch(e){}if(force&&this.unavail)try{toast(_t('Boutique Google Play indisponible pour le moment. Vérifie ta connexion, puis réessaie.'));}catch(e){}});},
- buy(prod,cb){if(!saveCanWrite()){saveBlockNotice();return;}if(this.unavail){this.retry();toast(_t('Boutique Google Play indisponible pour le moment. Vérifie ta connexion, puis réessaie.'));return;}if(this.dg){if(!this.det[prod.id]){toast(_t('Bientôt disponible'));return;}this.pay(prod);return;}
+ buy(prod,cb){if(!saveCanWrite()){saveBlockNotice();return;}if(cmWeb77()){cmPlayModal77(prod);return;}if(this.unavail){this.retry();toast(_t('Boutique Google Play indisponible pour le moment. Vérifie ta connexion, puis réessaie.'));return;}if(this.dg){if(!this.det[prod.id]){toast(_t('Bientôt disponible'));return;}this.pay(prod);return;}
   if(this.inApp()||('getDigitalGoodsService' in window)){toast(_t('Paiement indisponible pour le moment. Réessaie plus tard.')+' ['+(this.err||('getDG:'+('getDigitalGoodsService' in window)))+']');return;}
+ /* v77 (web) : hors du poste de développement, plus d'achat simulé — c'était un achat gratuit pour tout visiteur du site (castawayminer.com, itch.io…) */
+ if(!cmDevLocal77()){cmPlayModal77(prod);return;}
  modal('<div style="font-size:38px">🛒</div><div class="nm">'+prod.n+'</div><div class="big" style="font-size:22px">'+prod.price+_t('</div><p class="mu">Mode test : l’achat est simulé, aucun paiement réel. Une fois publié, ce bouton ouvrira le paiement Google Play.</p>'),[[_t('Annuler'),null,'s'],[_t('Simuler l’achat'),()=>{if(!saveCanWrite()||this.inApp()||('getDigitalGoodsService' in window))return;cb();AU.buy();save();renderHub();toast(_t('Achat simulé ✓'));}]]);}
 };
 /* v63 : la boutique Google Play n'a pas répondu (pas de réseau au lancement, service Play absent…). Dans l'application,
@@ -1219,9 +1223,15 @@ const MONET={TEST:true,dg:null,det:{},
 /* v63 : Google Play peut ne jamais répondre (ni succès ni erreur). Sans garde, « initing » restait vrai pour toujours :
    plus de nouvel essai de la boutique, et plus de mise à jour tant que l'application restait ouverte. */
 function cmInitGuard63(p){let t=null;return Promise.race([p,new Promise(r=>{t=setTimeout(()=>{try{MONET.gen=(MONET.gen||0)+1;if(MONET.inApp()||('getDigitalGoodsService' in window))cmShopOff63('timeout');}catch(e){}r('timeout');},MONET.initWait||20000);})]).finally(()=>{clearTimeout(t);});}
+/* v77 (web) : poste de développement = la seule place où l'achat simulé reste permis (bancs d'essai) */
+/* v77 (itch.io) : version web hors de l'appli — window.CM_WEB77 est posé par outils/itch/fait_itch.py. Chrome Android y expose getDigitalGoodsService, qui échoue hors de l'appli : sans ce mode, la boutique affichait « Boutique Google Play indisponible / Réessayer ». */
+function cmWeb77(){try{return !!window.CM_WEB77;}catch(e){return false;}}
+const CM_PLAY77='https://play.google.com/store/apps/details?id=com.dechaux.mineurstellaire';
+function cmPlayModal77(prod){modal('<div style="font-size:38px">🛒</div><div class="nm">'+prod.n+'</div><p class="mu">'+_t('🌐 Version navigateur : les achats se font dans l’appli Google Play.')+'</p>',[[_t('Fermer'),null,'s'],[_t('📲 Ouvrir Google Play'),()=>{try{window.open(CM_PLAY77,'_blank','noopener');}catch(e){}}]]);}
+function cmDevLocal77(){try{const h=location.hostname;return location.protocol==='file:'||h==='localhost'||h==='127.0.0.1'||h==='[::1]'||h==='::1';}catch(e){return false;}}
 function cmShopOff63(why){MONET.unavail=true;try{DIAG.rec('SHOP_UNAVAILABLE',{name:String(why||'?').slice(0,40)});}catch(e){}}
 window.addEventListener('online',()=>{try{MONET.retry(false,true);}catch(e){}});
-try{if(('getDigitalGoodsService' in window)||MONET.inApp())MONET.unavail=true;}catch(e){} // jusqu'à la réponse de Google Play au démarrage
+try{if(!cmWeb77()&&(('getDigitalGoodsService' in window)||MONET.inApp()))MONET.unavail=true;}catch(e){} // jusqu'à la réponse de Google Play au démarrage
 const DAY=864e5;
 const PERM_IDS=['pioneer','starter'],PRODUCTS=[
  {id:'stars80',n:_t('Poignée d’étoiles'),ic:'⭐',st:80,price:'0,99 €'},
@@ -4161,7 +4171,7 @@ function renderShop(){ensureEco();try{cmTextSize63();}catch(e){}
   if(MONET.unavail){MONET.retry();h+='<div class="cm-shopoff" role="status"><b>'+_t('⚠ Boutique Google Play indisponible')+'</b><span>'+_t('Vérifie ta connexion Internet. Tes achats déjà faits restent sur ton compte Google.')+'</span><button class="btn s" onclick="MONET.retry(true)">'+_t('Réessayer')+'</button></div>';}
   h+=shopTab==='passe'?shopPass():shopTab==='style'?shopStyle():shopTab==='etoiles'?shopStars():shopAccel()+shopOffers()+shopEquip();
   h+=_t('<div class="test" style="margin-top:12px">🧪 Mode test : achats simulés, aucun paiement réel.</div><p class="mu" style="text-align:center;margin:8px 4px 2px">Les achats sont facultatifs : toute la progression s’obtient en jouant. Aucun achat aléatoire, les prix sont toujours affichés. Si tu as moins de 18 ans, demande l’accord d’un parent.<br><a href="privacy.html" target="_blank" rel="noopener" style="color:var(--cy)">Confidentialité</a> · <a href="#" onclick="toast(\'Achats restaurés ✓\');return false" style="color:var(--cy)">Restaurer mes achats</a></p>');
-  $('shop').innerHTML=h;if(!MONET.TEST||MONET.unavail){const t=$('shop').querySelector('.test');if(t)t.remove();}{const as=$('shop').querySelectorAll('a[href="#"]');const ra=as[as.length-1];if(ra)ra.onclick=ev=>{ev.preventDefault();MONET.restore(false);return false;};}
+  $('shop').innerHTML=h;{const k=MONET.bandeau77();const t=k===null?null:$('shop').querySelector('.test');if(t){if(k)t.textContent=k;else t.remove();}}{const as=$('shop').querySelectorAll('a[href="#"]');const ra=as[as.length-1];if(ra)ra.onclick=ev=>{ev.preventDefault();MONET.restore(false);return false;};}
   $('shop').querySelectorAll('canvas[data-skin]').forEach(c=>{const g=c.getContext('2d');const prev=cx;g.clearRect(0,0,128,128);g.fillStyle='#141221';g.fillRect(0,0,128,128);
     cx=g;try{drawAstro({sx:64,sy:110,face:1,moving:false,swing:0},T,c.dataset.skin,2.1);}finally{cx=prev;}});
   $('shop').querySelectorAll('canvas[data-lumi]').forEach(c=>{const g=c.getContext('2d');const prev=cx,old=META.lumiC;g.clearRect(0,0,96,96);g.fillStyle='#141221';g.fillRect(0,0,96,96);META.lumiC=c.dataset.lumi;cx=g;try{drawLumiS(48,46,2.8,T);}finally{cx=prev;META.lumiC=old;}});
