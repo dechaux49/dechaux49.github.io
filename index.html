@@ -8,6 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <title>Castaway Miner</title>
+<meta name="description" content="Castaway Miner: a free idle mining game. Stranded on an alien planet, mine rare ores, upgrade your gear and repair your ship to fly back to Earth.">
 
 <style>
 
@@ -31,6 +32,7 @@ canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-ac
 #menu .tag{color:var(--cy);letter-spacing:4px;font-size:12px;margin:8px 0 26px;text-transform:uppercase;text-align:center}
 #menu .btn{width:100%;max-width:320px;margin-top:10px;font-size:16px;padding:14px}
 #menu .save{margin-top:14px;font-size:12px;color:var(--mu)}
+#menu .guide77{margin-top:10px;font-size:13px;font-weight:700;color:var(--mu);text-decoration:none;padding:6px 12px}
 /* HUD */
 #hud{flex-direction:column;pointer-events:none;padding:10px 12px}
 .o2{display:flex;align-items:center;gap:8px;font-weight:900;text-shadow:0 2px 4px #000}
@@ -370,6 +372,7 @@ html[dir=rtl] div,html[dir=rtl] span,html[dir=rtl] b,html[dir=rtl] button,html[d
     <button class="btn s" id="bSet">⚙ Paramètres</button>
     <div class="langs" id="menuLangs"></div>
     <div class="save" id="saveInfo">💾 Sauvegarde automatique activée</div>
+    <a class="guide77" id="menuGuide" href="guide.html" onclick="if(document.documentElement.lang==='fr')this.href='guide-fr.html'">📖 Guide</a>
   </div>
 
   <div class="layer" id="hud">
