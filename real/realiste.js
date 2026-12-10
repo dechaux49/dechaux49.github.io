@@ -75,6 +75,7 @@ function skinImg(name,skinId){
   let c=null;try{
     c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');if(!g||g.isContextLost?.())throw Error('skin context unavailable');g.drawImage(im,0,0);
     const d=g.getImageData(0,0,c.width,c.height),a=d.data,S1=hexRGB(sk.suit),A1=hexRGB(sk.acc);
+    if(sk.motif){cmMotif77(d,c.width,c.height,sk,name);g.putImageData(d,0,0);cmStaticWatch164(c,g);SKC[key]=c;return c;}
     for(let i=0;i<a.length;i+=4){if(a[i+3]<8)continue;const r=a[i],gg=a[i+1],b=a[i+2],mx=Math.max(r,gg,b),mn=Math.min(r,gg,b),v=mx/255,s=mx?(mx-mn)/mx:0;
       let h=0;if(mx!==mn){if(mx===r)h=((gg-b)/(mx-mn))%6;else if(mx===gg)h=(b-r)/(mx-mn)+2;else h=(r-gg)/(mx-mn)+4;h*=60;if(h<0)h+=360;}
       let T=null,w=0;
@@ -85,6 +86,36 @@ function skinImg(name,skinId){
     g.putImageData(d,0,0);cmStaticWatch164(c,g);SKC[key]=c;return c;
   }catch(e){if(c){c.width=0;c.height=0;}SKC[key]=performance.now()+1000;return im;}
 }
+
+/* v77 — TENUES À MOTIFS : seule la combinaison (tissu clair et plaques orange) change ; la tête est épargnée
+   (le haut de l'image : 20 % pour le corps entier, 38 % pour le buste articulé). Motifs calculés, aucune image ajoutée.
+   Bruit à valeurs (grille tirée d'un germe fixe, lissée) : le même motif à chaque ouverture du jeu. */
+function cmBruit77(sc,seed){const R=n=>{let x=Math.sin(n*12.9898+seed*78.233)*43758.5453;return x-Math.floor(x);};
+  return (x,y)=>{const gx=x/sc,gy=y/sc,i=Math.floor(gx),j=Math.floor(gy),fx=gx-i,fy=gy-j,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy),h=(a,b)=>R(a*157+b*313);
+    return (h(i,j)*(1-u)+h(i+1,j)*u)*(1-v)+(h(i,j+1)*(1-u)+h(i+1,j+1)*u)*v;};}
+const CM_MOTIF77={
+  camo:(x,y,N)=>N.a(x,y)>.55?[74,90,48]:N.b(x,y)>.6?[138,122,74]:[107,122,68],
+  tigre:(x,y,N)=>Math.sin(y*.5+x*.22+N.a(x,y)*6)>.5?[26,20,16]:[255,138,26],
+  arcenciel:(x,y,N,H)=>{const h=((y/H)*6)%6,c=1,X=1-Math.abs(h%2-1),k=[[c,X,0],[X,c,0],[0,c,X],[0,X,c],[X,0,c],[c,0,X]][Math.floor(h)%6];return k.map(t=>76+179*t);},
+  chrome:(x,y)=>{const t=Math.sin(x*.14+y*.04)*.5+.5;return [92+152*t,100+148*t,112+143*t];},
+  lave:(x,y,N)=>Math.abs(N.a(x,y)-.5)<.05?[255,200,80]:[36,22,15],
+  arcade:(x,y)=>((Math.floor(x/7)+Math.floor(y/7))%2===0)?[48,224,255]:[255,58,208],
+  cosmos:(x,y,N)=>N.c(x,y)>.93?[255,255,255]:[26*(.7+.6*N.b(x,y)),22*(.7+.6*N.b(x,y)),96*(.7+.6*N.b(x,y))],
+  or:(x,y)=>{const t=Math.sin(x*.1-y*.06)*.5+.5;return [168+87*t,120+106*t,26+96*t];},
+  pyjama:(x)=>Math.floor(x/5)%2===0?[106,160,255]:[244,248,255],
+  banane:(x,y,N)=>N.c(x,y)>.82?[106,58,16]:[255,224,42]};
+function cmMotif77(d,W,H,sk,name){const a=d.data,f=CM_MOTIF77[sk.motif];if(!f)return;const A1=hexRGB(sk.acc);
+  const N={a:cmBruit77(14,1),b:cmBruit77(9,2),c:cmBruit77(2.2,6)};let top=H,bot=0;
+  for(let y=0;y<H;y++){for(let x=0;x<W;x++)if(a[(y*W+x)*4+3]>8){if(y<top)top=y;bot=y;break;}}
+  if(bot<=top)return;const frac=/torso/.test(name)?.38:/^h_|^n2?-/.test(name)?.20:0,cut=top+frac*(bot-top),bh=bot-top+1;
+  for(let y=0;y<H;y++){const corps=frac?Math.min(1,Math.max(0,(y-cut)/6)):1;if(corps<=0)continue;
+    for(let x=0;x<W;x++){const i=(y*W+x)*4;if(a[i+3]<8)continue;const r=a[i],gg=a[i+1],b=a[i+2],mx=Math.max(r,gg,b),mn=Math.min(r,gg,b),v=mx/255,s=mx?(mx-mn)/mx:0;
+      let h=0;if(mx!==mn){if(mx===r)h=((gg-b)/(mx-mn))%6;else if(mx===gg)h=(b-r)/(mx-mn)+2;else h=(r-gg)/(mx-mn)+4;h*=60;if(h<0)h+=360;}
+      const tissu=clamp((.42-s)/.12,0,1)*clamp((v-.30)/.12,0,1)*((h<60||s<.12)?1:0)*corps;
+      const plaque=(1-tissu)*clamp((s-.42)/.12,0,1)*((h>4&&h<40)?1:0)*clamp((v-.22)/.1,0,1)*corps;
+      if(tissu<=0&&plaque<=0)continue;const L=(r*.3+gg*.59+b*.11)/255,k=Math.min(1.5,.35+L);
+      let T=null,w=0;if(tissu>0){T=f(x,y-top,N,bh);w=tissu;}else{T=A1;w=plaque;}
+      a[i]=lerp(r,clamp(T[0]*k,0,255),w);a[i+1]=lerp(gg,clamp(T[1]*k,0,255),w);a[i+2]=lerp(b,clamp(T[2]*k,0,255),w);}}}
 
 /* ---------- 4. animation : ressorts + images clés ---------- */
 function spring(st,k,target,dt,stiff,damp){const J=st.J,V=st.V;if(J[k]===undefined){J[k]=target;V[k]=0;}if(damp===undefined)damp=2*Math.sqrt(stiff);
@@ -214,8 +245,12 @@ function drawHeroR(a,t,skinId,scale){
     }
     face=st.artStrikeFace;J.yaw=face*45;st.V.yaw=0;
   }else{st.artStrikeAim=undefined;st.artStrikeFace=undefined;spring(st,'yaw',face*45,dt,55,2*Math.sqrt(55)*1.05);}
-  cx.save();try{cx.translate(s0[0],s0[1]);cx.globalAlpha*=a.alpha===undefined?1:a.alpha;
-  {const hv=clamp(J.hover/14,0,1),sr=targetH*.27*(1-.3*hv),sg=hv===0?cmHeroGradient64('rest',sr):cx.createRadialGradient(0,0,1,0,0,sr);if(hv!==0){sg.addColorStop(0,'rgba(0,0,0,'+(.5-.2*hv)+')');sg.addColorStop(1,'rgba(0,0,0,0)');}cx.fillStyle=sg;cx.beginPath();cx.ellipse(0,0,sr,sr*.32,0,0,7);cx.fill();}
+  /* v76 glissade : l'héroïne (dessin articulé) se penche et s'étire comme le héros.
+     v77 : et, comme lui, trois copies lumineuses derrière elle (même image du moment, aucune image créée). */
+  const E76h=isPl&&a.esq76&&Number.isFinite(a.esq76.rot)?a.esq76:null;
+  const passe=(gx,gy,al)=>{cx.save();try{cx.translate(s0[0]+gx,s0[1]+gy);cx.globalAlpha*=(a.alpha===undefined?1:a.alpha)*al;if(al<1)cx.globalCompositeOperation='lighter';
+  if(al===1){const hv=clamp(J.hover/14,0,1),sr=targetH*.27*(1-.3*hv),sg=hv===0?cmHeroGradient64('rest',sr):cx.createRadialGradient(0,0,1,0,0,sr);if(hv!==0){sg.addColorStop(0,'rgba(0,0,0,'+(.5-.2*hv)+')');sg.addColorStop(1,'rgba(0,0,0,0)');}cx.fillStyle=sg;cx.beginPath();cx.ellipse(0,0,sr,sr*.32,0,0,7);cx.fill();}
+  if(E76h){cx.rotate(-((a.face||1)>=0?1:-1)*E76h.rot);cx.scale(E76h.sx,E76h.sy);}
   cx.scale(u,u);
   const ay=Math.abs(J.yaw),fw=clamp((24-ay)/12,0,1);
   const drawFront=al=>{const im=IMG(P.front);if(!im||!im.width)return;const fh=HH*.985,w=im.width*fh/im.height;const sx=.82+.18*Math.cos(J.yaw*Math.PI/90);
@@ -227,7 +262,9 @@ function drawHeroR(a,t,skinId,scale){
     }finally{cx.restore();}};
   const cyl=ox+P.cx*sc,RR=P.W*sc*.5;
   if(fw>=.5){drawFront(1);if(fw<1)blitYaw(st,J.yaw,cyl,RR,1-fw);}else{blitYaw(st,J.yaw,cyl,RR,1);if(fw>0)drawFront(fw);}
-  }finally{cx.restore();}
+  }finally{cx.restore();}};
+  if(E76h&&Array.isArray(E76h.ga))for(let i=2;i>=0;i--){const g=E76h.ga[i];if(g>0&&Number.isFinite(E76h.gx[i])&&Number.isFinite(E76h.gy[i]))passe(E76h.gx[i],E76h.gy[i],g);}
+  passe(0,0,1);
   // traces de pas
   if(isPl&&moving&&!jet&&typeof T!=='undefined'){const ph=Math.floor(st.walkPh/Math.PI);if(ph!==st.lastStep){st.lastStep=ph;PRINTS.push({x:a.x,y:a.y,t:t,side:ph%2?1:-1,f:face});if(PRINTS.length>40)PRINTS.shift();}}
 }
@@ -382,7 +419,11 @@ function drawHeroF(a,t,skinId,scale){
   cx.save();try{cx.translate(s0[0],s0[1]);cx.globalAlpha*=a.alpha===undefined?1:a.alpha;
   {const hv=clamp(hover/(6*k),0,1),sr=targetH*.27*(1-.3*hv),sg=hv===0?cmHeroGradient64('rest',sr):cx.createRadialGradient(0,0,1,0,0,sr);if(hv!==0){sg.addColorStop(0,'rgba(0,0,0,'+(.5-.2*hv)+')');sg.addColorStop(1,'rgba(0,0,0,0)');}cx.fillStyle=sg;cx.beginPath();cx.ellipse(0,0,sr,sr*.32,0,0,7);cx.fill();}
   if(isPl&&typeof mode!=='undefined'&&mode==='run'){const rr=targetH*.3,pu=.5+.5*Math.sin(t*3);cx.save();try{cx.strokeStyle='rgba(111,227,255,'+(.35+.2*pu)+')';cx.lineWidth=Math.max(1.5,targetH*.018);cx.beginPath();cx.ellipse(0,0,rr,rr*.34,0,0,7);cx.stroke();const lg=cmHeroGradient64('glow',targetH*.6,-targetH*.45);cx.fillStyle=lg;cx.beginPath();cx.arc(0,-targetH*.45,targetH*.6,0,7);cx.fill();}finally{cx.restore();}}
-  cx.translate(0,-hover+breath);cx.scale(face*u,u);
+  /* v76 glissade (module « esquive ») : trois copies pâles derrière le héros, puis le héros penché en arrière et étiré.
+     Sans glissade (a.esq76 absent), rien ne change. Les copies reprennent l'image du moment : aucune image créée. */
+  const E76=isPl&&a.esq76&&Number.isFinite(a.esq76.rot)?a.esq76:null;
+  if(E76){const m=HF[n],q=m[2]||1;for(let i=2;i>=0;i--){const al=E76.ga[i];if(!(al>0))continue;cx.save();try{cx.globalAlpha*=al;cx.globalCompositeOperation='lighter';cx.translate(E76.gx[i],E76.gy[i]-hover);cx.rotate(-face*E76.rot);cx.scale(face*u*E76.sx,u*E76.sy);cx.drawImage(im,-m[0]*q,-m[1]*q,im.width*q,im.height*q);}finally{cx.restore();}}}
+  cx.translate(0,-hover+breath);if(E76){cx.rotate(-face*E76.rot);cx.scale(E76.sx,E76.sy);}cx.scale(face*u,u);
   if(jet){for(const dx of [-24,-8]){const fl=moving?1:.55,len=(70+26*Math.sin(t*31+dx))*fl,x0=dx*(st.up?-1:1),y0=-150;
     const fg=cx.createLinearGradient(0,y0,0,y0+len);fg.addColorStop(0,'rgba(190,240,255,.95)');fg.addColorStop(.35,'rgba(90,170,255,.8)');fg.addColorStop(1,'rgba(60,90,255,0)');
     cx.fillStyle=fg;cx.beginPath();cx.moveTo(x0-13,y0);cx.quadraticCurveTo(x0,y0+len*1.2,x0+13,y0);cx.fill();}}
@@ -658,18 +699,24 @@ function cmTerrainPattern(pi){
    recopiée 1:1 au pixel entier ; quand la caméra sort de la marge, la surface défile et seules les bandes découvertes sont redessinées.
    Même code de dessin, mêmes pixels (à un demi-pixel d'écran près en position). Repli immédiat sur le dessin direct au moindre doute. */
 // CORE terrain pass: shared relief projection; caller owns canvas state and pattern.
-function cmCoreTerrainRelief(g,terr,o){g.transform(TW/2,TH/2,-TW/2,TH/2,o[0],o[1]);g.imageSmoothingEnabled=true;g.drawImage(terr,-6,-6,N+12,N+12);}
+function cmCoreTerrainRelief(g,terr,o,x0=-6,cote=N+12,coupe=false){g.transform(TW/2,TH/2,-TW/2,TH/2,o[0],o[1]);g.imageSmoothingEnabled=true;if(coupe){g.beginPath();g.rect(0,0,N,N);g.clip();}g.drawImage(terr,x0,x0,cote,cote);}
+/* v76 : sol du pourtour (hors du cœur historique) : relief à part (terrCanvasLoin) + même texture, posé AVANT le cœur.
+   Quand il est posé, le relief du cœur est coupé à son carré (son bord fondu ne recouvre pas le pourtour).
+   Seulement quand la vue sort du cœur (cmVueHorsCoeur76) : près de l'ORION, rien ne change et rien n'est fabriqué. */
+function cmSolLoin76(g,pat,o){g.save();try{cmCoreTerrainRelief(g,terrCanvasLoin(),o,MONDE0-6,MONDE1-MONDE0+12);g.globalAlpha=.92;g.fillStyle=pat;g.fillRect(MONDE0,MONDE0,MONDE1-MONDE0,MONDE1-MONDE0);g.globalAlpha=1;return true;}catch(e){try{CM_EV.journal('SOL_LOIN',e);}catch(_){}return false;}finally{g.restore();}}
+const cmHors76=()=>typeof cmVueHorsCoeur76==='function'&&cmVueHorsCoeur76();
 const CM_GROUND53=(()=>{let c=null,g=null,key='',stable=0,ax=0,ay=0,valid=false,off=false,retryAt=0,tw=0,th=0,st={blit:0,scroll:0,full:0,direct:0,failures:0};
   const MCSS=48;
   function release(){if(c)cmRetireSurface(c);c=null;g=null;valid=false;key='';stable=0;}
   // Une panne de surface ne doit pas désactiver le cache pour le reste de la session.
   function fail(){release();retryAt=performance.now()+2000;st.failures++;st.direct++;return false;}
   function paint(pat,terr,pi,clipRects,Mp){ // dessine relief + motif + cratères dans la surface, caméra = ancre
-    const pcx=cx,px=cam.x,py=cam.y;cam.x=ax;cam.y=ay;cx=g;
+    const hors76=cmHors76();const pcx=cx,px=cam.x,py=cam.y;cam.x=ax;cam.y=ay;cx=g;
     try{g.save();try{g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;
         if(clipRects){g.beginPath();for(const r of clipRects)g.rect(r[0],r[1],r[2],r[3]);g.clip();}
         g.setTransform(DPR,0,0,DPR,Mp,Mp);const o=iso(0,0);
-        g.save();try{cmCoreTerrainRelief(g,terr,o);
+        const loin76=hors76&&cmSolLoin76(g,pat,o);
+        g.save();try{cmCoreTerrainRelief(g,terr,o,-6,N+12,loin76);
           g.globalAlpha=.92;g.fillStyle=pat;g.fillRect(0,0,N,N);g.globalAlpha=1;}finally{g.restore();}
         const p=PL(),m=TW*3+Mp/DPR+2,C193=window.CM_CULL193,v193=C193?C193.view(clipRects):null;for(const cr of WORLD.craters){if(!inView(cr.x,cr.y,m))continue;const q=iso(cr.x,cr.y);/* Rév.193 : seulement les cratères qui touchent les bandes à refaire */if(C193&&!C193.hit(v193,q[0],q[1],cr.r*TW*.5*1.4,cr.r*TH*.5*1.4)){C193.n.crSkip++;continue;}if(C193)C193.n.cr++;drawCrater(q,cr.r*TW*.5,cr.r*TH*.5,cr,p);}
       }finally{g.restore();}
@@ -682,7 +729,7 @@ const CM_GROUND53=(()=>{let c=null,g=null,key='',stable=0,ax=0,ay=0,valid=false,
     const T=cx.getTransform();if(T.b!==0||T.c!==0||Math.abs(T.a-DPR)>1e-4||Math.abs(T.d-DPR)>1e-4||!Number.isFinite(T.e+T.f)){st.direct++;return false;}
     const Mp=Math.round(MCSS*DPR),CW=cv.width+2*Mp,CH=cv.height+2*Mp;
     // Le zoom converge sans jamais s'arrêter exactement : stable = à moins de 0,002 px par case de la valeur mémorisée.
-    const k=[W,H,DPR,camSY,pi,CW,CH].join('|');
+    const k=[W,H,DPR,camSY,pi,CW,CH,cmHors76()?1:0].join('|'); /* v76 : le cache est refait quand la vue entre dans le pourtour ou en sort */
     // v55 : pendant le zoom d'entrée, le cache est construit UNE fois à la taille finale et affiché agrandi (≤ 15 %).
     // Avant : sol redessiné entièrement à chaque image pendant ~2 s (≈ 110 ms/image sur le banc). Après convergence : chemin exact inchangé.
     const TWt=(typeof BTW==='number'?BTW:56)*(window.ZRUN||1.22);
@@ -738,7 +785,7 @@ function drawGroundR(t){
   const terr=terrCanvas(),o=iso(0,0);
   if(!cmConfiguredTerrainPatterns.has(pat)){try{pat.setTransform(new DOMMatrix().scale(6/1024));cmConfiguredTerrainPatterns.add(pat);}catch(e){}}
   let cached=false;try{cached=CM_GROUND53.draw(pat,terr,pi);}catch(e){cached=false;try{CM_GROUND53.release();}catch(_){}}
-  if(!cached){cx.save();try{cmCoreTerrainRelief(cx,terr,o);
+  if(!cached){const loin76=cmHors76()&&cmSolLoin76(cx,pat,o);cx.save();try{cmCoreTerrainRelief(cx,terr,o,-6,N+12,loin76);
   cx.globalAlpha=.92;cx.fillStyle=pat;cx.fillRect(0,0,N,N);cx.globalAlpha=1;}finally{try{cx.restore();}catch(e){if(terrainOwner){terrainOwner.poison=true;cmTerrainRelease();}throw e;}}}
   window.CM_GROUND_HAS_CRATERS=cached;try{ORIG.drawGround(t,true);}finally{window.CM_GROUND_HAS_CRATERS=false;}
   // traces de pas

@@ -195,11 +195,13 @@ function sample(buf,t0,vol,dest,opt){
 
 /* ---------- lecture de l'état du jeu (lecture seule) ---------- */
 function G(){ // instantané minimal, jamais d'écriture
- const o={mode:'menu',planet:0,inRun:false,alive:0,mons:0,dead:0,near:99,boss:false,bossDead:false,tele:false,hp:null,hpMax:null,deep:0,lost:false};
+ const o={mode:'menu',planet:0,inRun:false,alive:0,garde:0,mons:0,dead:0,near:99,boss:false,bossDead:false,tele:false,hp:null,hpMax:null,deep:0,lost:false};
  try{o.mode=typeof mode==='string'?mode:'menu';o.planet=(S&&Number.isFinite(S.planet))?Math.max(0,Math.min(TH.length-1,S.planet)):0;
   if(o.mode==='run'&&typeof run!=='undefined'&&run&&!run.done){o.inRun=true;o.deep=run.deep||0;o.lost=!!run.lost;
    const ms=Array.isArray(run.mons)?run.mons:[];o.mons=ms.length;
    for(const m of ms){if(m.dead)o.dead++;else{o.alive++;const d=Math.hypot((m.x||0)-player.x,(m.y||0)-player.y);if(d<o.near)o.near=d;}}
+   /* Rév.232 (v77) : un gardien de la v76 (run.ents) qui annonce sa charge, charge ou recharge compte comme une créature éveillée */
+   const es=Array.isArray(run.ents)?run.ents:[];for(const e of es){if(!e||e.mort||e.t!=='gardien'||!(e.etat==='annonce'||e.etat==='charge'||e.etat==='recharge'))continue;o.garde++;o.alive++;const d=Math.hypot((e.x||0)-player.x,(e.y||0)-player.y);if(d<o.near)o.near=d;}
    if(run.boss){o.boss=!run.boss.dead;o.bossDead=!!run.boss.dead;o.bossPh=run.boss.phase|0;o.bossV70=!!run.boss.v70;}o.tele=!!run.tele;
    if(Number.isFinite(run.hp))o.hp=run.hp;if(Number.isFinite(run.hpMax))o.hpMax=run.hpMax;}
  }catch(e){}
@@ -287,8 +289,18 @@ function instPump(){const t=performance.now();for(const j of IJOBS.values()){
  else if(j.phase==='fetch'&&!j.cancelled&&j.controller&&t-j.t>=ITIMEOUT){j.timeout=true;iCancel(j);}}
  if(!iAllowed()||IJOBS.size>=ILIMIT)return;
  for(const n of INST.want){if(IJOBS.size>=ILIMIT)break;instLoad(n);}}
+/* v76 (fluidité du son) : un instrument qui n'est plus voulu n'est plus jeté tout de suite. Il reste dans une réserve
+   (48 Mio, 24 Mio sur petit téléphone), les plus anciens partent en premier. Avant, chaque sortie redécodait 6 instruments
+   (18,4 Mo) et chaque Cœur 11 (30,8 Mo), Rév. 200. La réserve est vidée quand la page passe en arrière-plan, et quand
+   musique et effets sont coupés. Recherche : un même AudioBuffer peut être rejoué autant de fois qu'on veut (web.dev, Fieldrunners). */
+INST.idle={};
+function instBudget(){const v=META.set;if(v&&!(v.music>0)&&!(v.sfx>0))return 0;try{if(document.hidden)return 0;}catch(_){}return ((navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=3?24:48)*1048576;}
+function instTrim(){const t=performance.now(),idle=[];for(const n in INST.buf){if(iWanted(n)){delete INST.idle[n];continue;}if(!INST.idle[n])INST.idle[n]=t;idle.push(n);}
+ idle.sort((a,b)=>INST.idle[b]-INST.idle[a]);let mem=0;const lim=instBudget();
+ for(const n of idle){const x=INST.buf[n],sz=x?x.length*x.numberOfChannels*4:0;if(x&&mem+sz<=lim){mem+=sz;continue;}delete INST.buf[n];delete INST.idle[n];}}
+try{document.addEventListener('visibilitychange',()=>{try{if(document.hidden)instTrim();}catch(_){}});}catch(_){}
 function instWant(list){const prev=INST.want;INST.want=new Set(list);for(const n of INST.want)if(!prev.has(n)){IRETRY.delete(n);delete INST.fail[n];}
- for(const n in INST.buf)if(!iWanted(n))delete INST.buf[n];
+ instTrim();
  if(Object.keys(INST.last).length>300)INST.last={};instPump();}
 // Network recovery grants a fresh retry budget, without starting a second scheduler.
 try{window.addEventListener('online',()=>{IRETRY.clear();INST.fail={};});}catch(_){}
@@ -581,9 +593,11 @@ function director(){
   if(g.dead>E.lastDead&&E.modeWas==='run'&&!E.canal){creatureCry(t+.02,'death',1,rr(-.4,.4));}
   if(g.bossDead&&!E.bossDead){AU.duck();E.victoryT=7;victoire(t+.35);}
   if(g.lost&&!E.lostWas&&!E.canal){defeat(t+.1);}
+  /* Rév.232 (v77) : un gardien vient de te repérer → alerte (deux notes) + un cri de la planète, la musique bascule en combat */
+  if(g.garde>(E.gardeWas|0)&&E.modeWas==='run'&&sfxOK()){AU.duck();duckAmb();earcon(t,false);creatureCry(t+.3,'roar',.9,0);E.I=Math.max(E.I,.6);E.secWant='combat';E.gardeAlertes=(E.gardeAlertes|0)+1;try{if(typeof vib==='function')vib(35);}catch(e){}}
  }
  if(E.modeWas==='run'&&g.mode==='hub'&&!E.lostWas&&sfxOK()){const r=SHIP.root+12;[0,7,12].forEach((k,i)=>osc('sine',mtof(r+k),t+.2+i*.12,1.4,.04,crit(),{pan:(i-1)*.4}));}
- E.lastDead=g.inRun?g.dead:0;E.lastMons=g.inRun?g.mons:0;E.bossDead=g.bossDead;E.lostWas=g.lost;E.modeWas=g.mode;E.teleWas=g.tele;
+ E.gardeWas=g.inRun?g.garde:0;E.lastDead=g.inRun?g.dead:0;E.lastMons=g.inRun?g.mons:0;E.bossDead=g.bossDead;E.lostWas=g.lost;E.modeWas=g.mode;E.teleWas=g.tele;
  if(g.hp!==null)E.lastHp=g.hp;else E.lastHp=null;
  try{pTick(g);}catch(e){PST.on=false;}
  ambTick();
@@ -725,7 +739,7 @@ try{if(typeof CM_EV==='object'&&CM_EV&&typeof CM_EV.on==='function'){
  CM_EV.on('boss.bouclier',d=>{try{if(!d||!E.ok||!ctxOK())return;if(d.etat==='enrage'&&PST.on)pGo('a');}catch(_){}});
 }}catch(e){}
 AU.fxPiste=k=>{try{return pFx(k,k==='reforme'?.45:k==='brise'?.7:.55);}catch(e){return false;}};
-AU.__son2={LOWEND,MUS_CAP,E,TH,INST,instMem,play:(n,m,t,d,v)=>inst(n,m,t,d,v,AU.sfx,{}),version:'2.3.0',rvTest:{lcgSaute,irTranche,irEtat,IR_WORKER},piste:PST,fx:{riser,earcon,creatureCry,impact,fanfare,defeat,ambEvent,ambSet}};
+AU.__son2={LOWEND,MUS_CAP,E,TH,INST,instMem,trim:instTrim,play:(n,m,t,d,v)=>inst(n,m,t,d,v,AU.sfx,{}),version:'2.3.0',rvTest:{lcgSaute,irTranche,irEtat,IR_WORKER},piste:PST,fx:{riser,earcon,creatureCry,impact,fanfare,defeat,ambEvent,ambSet}};
 /* N174 : même admission pour les appels directs historiques et modernes.
    La priorité du secours est locale à l'appel synchrone ; aucune minuterie. */
 let legacyPriority=0;
