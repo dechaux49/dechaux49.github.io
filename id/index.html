@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0e0b1d">
 <title>Castaway Miner – game idle tambang luar angkasa gratis</title>
 <meta name="description" content="Terdampar di planet berbahaya: tambang bijih langka, tingkatkan perlengkapan, dan perbaiki pesawatmu untuk kembali ke Bumi. Game idle gratis untuk browser dan Android.">
 <link rel="canonical" href="https://castawayminer.com/id/">
-<link rel="alternate" hreflang="en" href="https://castawayminer.com/en/">
+<link rel="alternate" hreflang="en" href="https://castawayminer.com/">
 <link rel="alternate" hreflang="fr" href="https://castawayminer.com/fr/">
 <link rel="alternate" hreflang="es" href="https://castawayminer.com/es/">
 <link rel="alternate" hreflang="pt" href="https://castawayminer.com/pt/">
@@ -16,7 +17,7 @@
 <link rel="alternate" hreflang="hi" href="https://castawayminer.com/hi/">
 <link rel="alternate" hreflang="id" href="https://castawayminer.com/id/">
 <link rel="alternate" hreflang="ur" href="https://castawayminer.com/ur/">
-<link rel="alternate" hreflang="x-default" href="https://castawayminer.com/en/">
+<link rel="alternate" hreflang="x-default" href="https://castawayminer.com/">
 <link rel="icon" href="../icon-192.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Castaway Miner">
@@ -28,85 +29,148 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": ["VideoGame", "MobileApplication"], "name": "Castaway Miner", "url": "https://castawayminer.com/id/", "image": "https://castawayminer.com/site/og.jpg", "description": "Terdampar di planet berbahaya: tambang bijih langka, tingkatkan perlengkapan, dan perbaiki pesawatmu untuk kembali ke Bumi. Game idle gratis untuk browser dan Android.", "inLanguage": "id", "operatingSystem": "Android, Web", "applicationCategory": "GameApplication", "genre": ["Idle", "Incremental", "Simulation"], "author": {"@type": "Person", "name": "Louis-Quentin Dechaux"}, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}</script>
-<style>:root{color-scheme:dark;--bg:#0e0b1d;--panel:#1a1530;--tx:#ece9f6;--mu:#a9a3c4;--or:#ffc94a;--cy:#5fd8ff;--ln:#2e2650}
-*{box-sizing:border-box}html{scroll-behavior:smooth}
+<style>:root{color-scheme:dark;--bg:#0e0b1d;--panel:#1a1530;--panel2:#221b3d;--tx:#ece9f6;--mu:#a9a3c4;--or:#ffc94a;--cy:#5fd8ff;--ln:#2e2650}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:60px}
 body{margin:0;font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;color:var(--tx);background:var(--bg)}
-main{max-width:860px;margin:0 auto;padding:0 18px 40px}
-a{color:var(--cy)}
+a{color:var(--cy)}img,video{max-width:100%}
+.barre{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;background:rgba(14,11,29,.94);border-bottom:1px solid var(--ln)}
+.logo{display:flex;align-items:center;gap:8px;color:var(--tx);text-decoration:none;font-weight:800;font-size:15px}
+.logo img{width:30px;height:30px;border-radius:8px}
+.outils{display:flex;gap:8px}
+.menu{position:relative}
+.menu summary{list-style:none;cursor:pointer;min-width:44px;height:40px;padding:0 10px;display:flex;align-items:center;justify-content:center;gap:5px;border-radius:10px;background:var(--panel);border:1px solid var(--ln);font-size:18px;font-weight:800}
+.menu summary::-webkit-details-marker{display:none}.menu summary span{font-size:13px}
+.menu .liste{position:absolute;top:46px;inset-inline-end:0;min-width:210px;max-height:70vh;overflow:auto;background:var(--panel2);border:1px solid var(--ln);border-radius:12px;padding:6px;box-shadow:0 12px 30px rgba(0,0,0,.6)}
+.menu .liste a{display:block;padding:10px 12px;border-radius:8px;color:var(--tx);text-decoration:none;font-weight:700;font-size:15px}
+.menu .liste a.on{color:var(--or)}.menu .liste a:hover{background:var(--panel)}
 .bandeau{display:block;width:100%;height:auto;max-width:860px;margin:0 auto}
-header{text-align:center;padding:18px 0 8px}
+main{max-width:860px;margin:0 auto;padding:0 18px 90px}
+header.tete{text-align:center;padding:16px 0 4px}
 h1{font-size:34px;line-height:1.1;margin:6px 0 2px;color:var(--or);letter-spacing:1px}
 .devise{color:var(--cy);letter-spacing:3px;font-size:13px;text-transform:uppercase;margin:0 0 12px}
-.auteur{margin:10px 0 18px;line-height:1.3}.auteur .a1{font-size:13px;color:var(--mu)}.auteur .a2{display:block;font-size:22px;font-weight:900;color:#ffd88a}.auteur .a3{font-size:13px;color:var(--cy);font-weight:700}
-.boutons{display:flex;flex-direction:column;align-items:center;gap:10px;margin:8px 0 4px}
-.btn{display:inline-block;min-width:270px;padding:14px 22px;border-radius:14px;font-weight:900;font-size:18px;text-decoration:none;text-align:center}
-.btn.or{background:linear-gradient(#ffd56a,#f0a52a);color:#2a1a00}.btn.or small{display:block;font-weight:600;font-size:13px}
-.btn.s{background:var(--panel);border:1px solid var(--ln);color:var(--tx);font-size:16px}
-h2{font-size:24px;margin:34px 0 10px;color:var(--or);border-top:1px solid var(--ln);padding-top:24px}
-ul.pts{padding-left:20px}ul.pts li{margin:4px 0}
-.galerie{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
-.galerie img{flex:0 0 auto;width:62%;max-width:240px;border-radius:14px;border:1px solid var(--ln);scroll-snap-align:center}
-.planetes{display:flex;flex-wrap:wrap;gap:8px}.planetes span{background:var(--panel);border:1px solid var(--ln);border-radius:20px;padding:5px 12px;font-weight:700;font-size:15px}
-ol.etapes{padding-left:22px}ol.etapes li{margin:8px 0}
+.auteur{margin:10px 0 16px;line-height:1.3}.auteur .a1{display:block;font-size:13px;color:var(--mu)}.auteur .a2{display:block;font-size:22px;font-weight:900;color:#ffd88a}.auteur .a3{font-size:13px;color:var(--cy);font-weight:700}
+.btn{display:inline-block;padding:12px 18px;border-radius:14px;font-weight:900;font-size:16px;text-decoration:none;text-align:center;background:var(--panel);border:1px solid var(--ln);color:var(--tx)}
+.btn.or{background:linear-gradient(#ffd56a,#f0a52a);color:#2a1a00;border:0;font-size:20px;padding:15px 26px;min-width:280px}
+.btn.or small{display:block;font-weight:600;font-size:13px}
+.trio{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 0 0}.trio .btn{flex:1 1 0;min-width:96px;max-width:170px;padding:11px 6px;font-size:15px}
+.stats{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 8px;margin:16px 0 0;padding:0;list-style:none}
+.stats li{font-size:13px;font-weight:700;color:var(--mu);border:1px solid var(--ln);border-radius:20px;padding:3px 11px}
+h2{font-size:24px;margin:34px 0 12px;color:var(--or);border-top:1px solid var(--ln);padding-top:24px}
+h3{font-size:18px;margin:26px 0 8px;color:var(--cy)}
 .carte{background:var(--panel);border:1px solid var(--ln);border-radius:16px;padding:16px}
-.carte .boutons{flex-direction:row;flex-wrap:wrap;justify-content:center}.carte .btn{min-width:0;font-size:15px;padding:10px 14px}
+ol.etapes{padding-inline-start:22px;margin:8px 0}ol.etapes li{margin:8px 0}
+.rang{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:12px 0}.rang .btn{font-size:15px;padding:10px 14px}
+.prog{margin:14px 0 4px}.prog b{color:var(--or)}.prog .fond{height:12px;border-radius:8px;background:#120e26;border:1px solid var(--ln);overflow:hidden;margin-top:6px}.prog .plein{height:100%;background:linear-gradient(90deg,#f0a52a,#ffd56a);border-radius:8px}
 .note{color:var(--mu);font-size:15px}
+.suite{font-style:italic;color:var(--or);font-weight:700}
+ul.pts{padding-inline-start:20px}ul.pts li{margin:4px 0}
+.action{display:block;width:100%;max-width:300px;margin:8px auto;border-radius:16px;border:1px solid var(--ln);aspect-ratio:9/16;background:#000}
+.galerie{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;margin:0}
+.galerie figure{flex:0 0 auto;width:62%;max-width:240px;margin:0;scroll-snap-align:center}
+.galerie img{display:block;width:100%;height:auto;border-radius:14px;border:1px solid var(--ln)}
+.galerie figcaption{font-size:13px;color:var(--mu);margin-top:6px;text-align:center;line-height:1.35}
+.pas{display:grid;grid-template-columns:1fr 1fr;gap:10px;counter-reset:pas;padding:0;margin:0;list-style:none}
+.pas li{counter-increment:pas;background:var(--panel);border:1px solid var(--ln);border-radius:14px;padding:12px}
+.pas b{display:block;color:var(--or)}.pas b::before{content:counter(pas) ". "}.pas span{font-size:15px;color:var(--mu)}
+.plus{display:inline-block;margin:14px 0 0;font-weight:800}
+.planetes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.planete{background:var(--panel);border:1px solid var(--ln);border-radius:14px;padding:12px;font-size:14px;line-height:1.4}
+.planete .orbe{width:38px;height:38px;border-radius:50%;float:inline-end;margin-inline-start:8px;box-shadow:inset -6px -6px 12px rgba(0,0,0,.55),0 0 12px rgba(255,255,255,.08)}
+.planete .num{font-size:12px;color:var(--mu)}.planete b{display:block;font-size:17px;color:var(--tx)}
+.planete .min{display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:8px;font-size:12.5px;color:var(--mu)}
+.planete .min i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:4px}
 .dev{border:2px solid var(--or);text-align:center}.dev .nom{font-size:22px;font-weight:900;margin:2px 0}.dev .role{color:var(--cy);font-weight:700;margin:0 0 8px}.dev blockquote{margin:10px 0;font-style:italic}
+.faq details{background:var(--panel);border:1px solid var(--ln);border-radius:12px;margin:8px 0;padding:0 14px}
+.faq summary{cursor:pointer;font-weight:800;padding:12px 0}.faq p{margin:0 0 12px;color:var(--tx)}
+.avis{text-align:center}
 footer{margin-top:40px;border-top:1px solid var(--ln);padding-top:16px;text-align:center;font-size:14px;color:var(--mu)}
-.langues{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0}.langues a{padding:4px 10px;border-radius:8px;background:var(--panel);border:1px solid var(--ln);text-decoration:none;font-size:14px}.langues a.on{border-color:var(--or);color:var(--or)}
+.fixe{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:8px 14px calc(8px + env(safe-area-inset-bottom));background:rgba(14,11,29,.96);border-top:1px solid var(--ln);text-align:center;transform:translateY(110%);transition:transform .25s}
+.fixe.vu{transform:none}.fixe .btn.or{min-width:0;width:100%;max-width:420px;font-size:18px;padding:12px}
+@media(min-width:760px){.fixe{display:none}.planetes{grid-template-columns:repeat(3,1fr)}.pas{grid-template-columns:repeat(4,1fr)}.galerie figure{width:30%}}
+@media(max-width:340px){.planetes,.pas{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
-<img class="bandeau" src="../site/banniere.webp" alt="Castaway Miner" width="768" height="375">
+<nav class="barre">
+<a class="logo" href="#haut"><img src="../icon-192.png" alt="" width="30" height="30">Castaway Miner</a>
+<span class="outils">
+<details class="menu"><summary aria-label="Bahasa" title="Bahasa">🌐<span>ID</span></summary><div class="liste"><a href="../?l=en" hreflang="en" lang="en" data-l="en">English</a><a href="../fr/" hreflang="fr" lang="fr" data-l="fr">Français</a><a href="../es/" hreflang="es" lang="es" data-l="es">Español</a><a href="../pt/" hreflang="pt" lang="pt" data-l="pt">Português</a><a href="../de/" hreflang="de" lang="de" data-l="de">Deutsch</a><a href="../ja/" hreflang="ja" lang="ja" data-l="ja">日本語</a><a href="../hi/" hreflang="hi" lang="hi" data-l="hi">हिन्दी</a><a href="../id/" hreflang="id" lang="id" data-l="id" class="on">Bahasa Indonesia</a><a href="../ur/" hreflang="ur" lang="ur" data-l="ur">اردو</a></div></details>
+<details class="menu"><summary aria-label="Menu" title="Menu">☰</summary><div class="liste"><a href="#android">Penguji Android</a><a href="#iphone">Di iPhone</a><a href="#jeu">Tentang game</a><a href="#nouveautes">Yang baru</a><a href="#planetes">Planet</a><a href="#createur">Kreator</a><a href="#questions">Pertanyaan</a><a href="../guide.html">📖 Panduan (bahasa Inggris)</a></div></details>
+</span>
+</nav>
+<img id="haut" class="bandeau" src="../site/banniere.webp" alt="Castaway Miner" width="768" height="375">
 <main>
-<header>
+<header class="tete">
 <h1>CASTAWAY MINER</h1>
 <p class="devise">Terdampar · Sendirian · Jauh dari rumah</p>
 <p class="auteur"><span class="a1">Game karya</span><span class="a2">Louis-Quentin Dechaux</span><span class="a3">Kreator · Pengembang · Penyunting video</span></p>
-<div class="boutons">
-<a class="btn or" href="../index.html">▶ Main gratis<small>di browser, tanpa instalasi</small></a>
-<a class="btn s" href="#android">📱 Jadi penguji Android</a>
-<a class="btn s" href="https://dechaux49.itch.io/castaway-miner" rel="noopener">Juga di itch.io</a>
-</div>
+<a id="jouer" class="btn or" href="../jouer/">▶ Main sekarang<small>gratis, di browser-mu</small></a>
+<div class="trio"><a class="btn" href="#android">📱 Penguji</a><a class="btn" href="../guide.html">📖 Panduan</a><a class="btn" href="https://dechaux49.itch.io/castaway-miner" rel="noopener">🎮 itch.io</a></div>
+<ul class="stats"><li>10 planet</li><li>63 keterampilan</li><li>9 bahasa</li><li>gratis</li></ul>
 </header>
 
-<h2>Tentang game</h2>
-<p>Pesawatmu, ORION, jatuh jauh dari Bumi. Bersama LUMI, robot kecilmu, keluarlah menambang sebelum oksigen habis, bawa pulang bijih yang makin langka, tingkatkan perlengkapan, dan perbaiki pesawat sedikit demi sedikit. Sepuluh planet memisahkanmu dari rumah.</p>
-<ul class="pts"><li>10 planet untuk dijelajahi, masing-masing dengan bijih dan bahayanya</li><li>Petir, badai, dan serangan kritis di pohon keterampilan besar</li><li>Jantung planet: bos dengan tiga wujud</li><li>Penjaga, relai, dan kapsul penyelamat untuk ditemukan</li><li>Dibuat untuk ponsel dalam mode potret</li><li>Gratis, 9 bahasa, simpan otomatis</li></ul>
-
-<h2>Tangkapan layar</h2>
-<div class="galerie"><img src="../guide/action.webp" alt="Castaway Miner – action" width="360" height="640" loading="lazy"><img src="../guide/planetes.webp" alt="Castaway Miner – planetes" width="360" height="640" loading="lazy"><img src="../guide/coeur.webp" alt="Castaway Miner – coeur" width="360" height="640" loading="lazy"><img src="../guide/equipement.webp" alt="Castaway Miner – equipement" width="360" height="640" loading="lazy"><img src="../guide/arbre.webp" alt="Castaway Miner – arbre" width="360" height="640" loading="lazy"></div>
-
-<h2>10 planet</h2>
-<div class="planetes"><span>🪐 Kepra-7</span><span>🪐 Vortha</span><span>🪐 Nyx Prime</span><span>🪐 Solara</span><span>🪐 Abyssia</span><span>🪐 Aquaris</span><span>🪐 Sylvane</span><span>🪐 Cristallia</span><span>🪐 Tempestia</span><span>🪐 Kronos</span></div>
-<p><a href="../guide.html">📖 Panduan lengkap (bahasa Inggris)</a></p>
-
-<h2 id="android">Coba versi Android lebih awal</h2>
+<h2 id="android">📱 Jadi penguji Android</h2>
 <div class="carte">
-<p>Aplikasi Android sedang diuji di Google Play sebelum rilis resmi. Bergabunglah sebagai penguji, gratis:</p>
+<p>Aplikasi Android sedang diuji di Google Play sebelum rilis resmi. Ikut jadi penguji: gratis dan hanya butuh satu menit:</p>
 <ol class="etapes"><li>Gabung ke grup “Castaway Miner Testeurs” dengan akun Google-mu (akun di ponselmu).</li><li>Buka halaman uji lalu ketuk “Jadi penguji”.</li><li>Pasang Castaway Miner dari Google Play.</li></ol>
-<div class="boutons"><a class="btn s" href="https://groups.google.com/g/castawayminer-testeurs" rel="noopener">1. Gabung grup</a><a class="btn s" href="https://play.google.com/apps/testing/com.dechaux.mineurstellaire" rel="noopener">2. Halaman uji</a><a class="btn s" href="https://play.google.com/store/apps/details?id=com.dechaux.mineurstellaire" rel="noopener">3. Buka Google Play</a></div>
+<div class="rang"><a class="btn" href="https://groups.google.com/g/castawayminer-testeurs" rel="noopener">1. Gabung grup</a><a class="btn" href="https://play.google.com/apps/testing/com.dechaux.mineurstellaire" rel="noopener">2. Halaman uji</a><a class="btn" href="https://play.google.com/store/apps/details?id=com.dechaux.mineurstellaire" rel="noopener">3. Buka Google Play</a></div>
+<div class="prog">Penguji terdaftar : <b>1 / 15</b><div class="fond"><div class="plein" style="width:7%"></div></div></div>
+<p class="note">Biarkan game terpasang minimal 14 hari: itulah yang memungkinkan rilis resminya. Terima kasih!</p>
 <p class="note">Permainan Android punya simpanan sendiri, terpisah dari versi browser.</p>
 </div>
 
-<h2>Di iPhone atau iPad</h2>
-<p>Tanpa App Store: buka castawayminer.com di Safari, ketuk tombol Bagikan, lalu “Tambahkan ke Layar Utama”. Game akan terbuka seperti aplikasi.</p>
+<h2 id="iphone">🍏 Di iPhone atau iPad</h2>
+<p>Tanpa App Store. Buka game di Safari lewat tombol “Main”, ketuk tombol Bagikan, lalu “Tambahkan ke Layar Utama”. Setelah itu game terbuka layar penuh seperti aplikasi.</p>
 
-<h2>Dibuat oleh satu orang</h2>
+<h2 id="jeu">🚀 Tentang game</h2>
+<p>Pesawatmu, ORION, jatuh di Kepra-7, gurun karat yang berjarak tahunan cahaya dari Bumi. Benturan itu membuatmu sendirian… atau hampir. LUMI, robot kecilmu, terbangun di sampingmu. Ia hafal seluk-beluk pesawat dan tidak akan meninggalkanmu.</p><p>Di Bumi, keluargamu menunggu. Setiap bagian yang diperbaiki membawamu lebih dekat kepada mereka.</p><p>Namun jalan pulang masih panjang, dan tak ada yang berjalan sesuai rencana. Sinyal aneh, pertemuan tak terduga, pilihan sulit… Perjalananmu baru saja dimulai. Akankah kamu bertemu lagi dengan orang-orang tercinta? Dan siapa yang akan ada di pesawat bersamamu saat kamu tiba?</p>
+<p class="suite">Temukan sendiri jawabannya.</p>
+<ul class="pts"><li>10 planet untuk dijelajahi, masing-masing dengan bijih dan bahayanya</li><li>Petir, badai, dan serangan kritis di pohon keterampilan besar</li><li>Jantung planet: bos dengan tiga wujud</li><li>Penjaga, relai, dan kapsul penyelamat untuk ditemukan</li><li>Dibuat untuk ponsel, mode potret</li><li>Gratis, 9 bahasa, simpan otomatis</li></ul>
+<h3>Game beraksi</h3>
+<video class="action" src="../site/img/action-id.mp4" poster="../site/img/action-id.webp" muted loop playsinline preload="none" width="360" height="640"></video>
+<div class="galerie"><figure><img src="../site/img/action-id.webp" alt="Menambang, serangan kritis, lepaskan petir" width="360" height="640" loading="lazy"><figcaption>Menambang, serangan kritis, lepaskan petir</figcaption></figure><figure><img src="../site/img/carte-id.webp" alt="Jelajahi planet luas: relai, penjaga, kapsul" width="360" height="640" loading="lazy"><figcaption>Jelajahi planet luas: relai, penjaga, kapsul</figcaption></figure><figure><img src="../site/img/coeur-id.webp" alt="Hadapi Jantung setiap planet" width="360" height="640" loading="lazy"><figcaption>Hadapi Jantung setiap planet</figcaption></figure><figure><img src="../site/img/equip-id.webp" alt="Lengkapi pahlawanmu: baju, perisai, jetpack" width="360" height="640" loading="lazy"><figcaption>Lengkapi pahlawanmu: baju, perisai, jetpack</figcaption></figure><figure><img src="../site/img/arbre-id.webp" alt="Kembangkan pohon keterampilanmu" width="360" height="640" loading="lazy"><figcaption>Kembangkan pohon keterampilanmu</figcaption></figure><figure><img src="../site/img/vaisseau-id.webp" alt="Perbaiki ORION dan pulang ke Bumi" width="360" height="640" loading="lazy"><figcaption>Perbaiki ORION dan pulang ke Bumi</figcaption></figure></div>
+<h3>Cara bermain</h3>
+<ol class="pas"><li><b>Keluar</b><span>Tinggalkan pesawat dengan persediaan oksigenmu.</span></li><li><b>Menambang</b><span>Hancurkan blok, rangkai kombo, penuhi tasmu.</span></li><li><b>Pulang</b><span>Kembali ke ORION membawa hasil sebelum kehabisan udara.</span></li><li><b>Tingkatkan</b><span>Gunakan bijihmu: keterampilan, perlengkapan, pesawat.</span></li></ol>
+<a class="plus" href="../guide.html#premiers-pas">📖 Selengkapnya di panduan (bahasa Inggris)</a>
+
+<h2 id="nouveautes">🆕 Yang baru – v77</h2>
+<p class="note">Sejak v75, inilah semua perubahannya:</p>
+<ul class="pts"><li>» Baru: meluncur! Saat bahaya mendekat, sebuah tombol muncul: ketuk untuk meluncur keluar dari jangkauan.</li><li>🗺️ Planet jauh lebih luas: jelajahi melewati batas lama, aktifkan relai 📡 dan hindari pandangan para penjaga.</li><li>🛟 Kapsul penyelamat: selamatkan seorang penyintas di setiap planet, dan temukan kisah Noé dan Ada.</li><li>👹 Jantung yang dirombak: tiga wujud, serangan yang ditandai di tanah, dan amarah yang memuncak. Masing-masing punya nama dan suara sendiri.</li><li>💨 Kemampuan ekspedisi: tombol bundar untuk Dorongan, Gema, Tabir, atau Umpan. Pilih di Warisan.</li><li>♻️ Pemilahan muatan (Warisan): tas penuh? Bijih biasa memberi tempat untuk yang lebih langka.</li><li>🧭 Urat bijih yang terlihat dari jauh diingat: panah menuntunmu ke sana, dan panah lain membawamu kembali ke ORION saat tasmu penuh.</li><li>🧑‍🚀 10 setelan bermotif baru di toko Gaya: harimau, krom, pelangi, emas…</li><li>🎵 Relai, penjaga, dan kapsul tampil baru, dan musik memuncak saat penjaga melihatmu.</li><li>✨ Lebih mulus: ketajaman gambar tidak lagi terus berubah, dan pencahayaan menyesuaikan dengan ponselmu.</li></ul>
+<a class="plus" href="../guide.html#explorer">📖 Selengkapnya di panduan (bahasa Inggris)</a>
+
+<h2 id="planetes">🪐 10 planet</h2>
+<div class="planetes"><div class="planete"><div class="orbe" style="background:radial-gradient(circle at 32% 30%,#bba294,#84563c 46%,#7a3426 80%,#12091e)"></div><span class="num">1 / 10</span><b>Kepra-7</b>Gurun karat yang disapu angin<div class="min"><span><i style="background:#a39c94"></i>Batu</span><span><i style="background:#c47a4e"></i>Besi</span><span><i style="background:#e88a4a"></i>Tembaga</span><span><i style="background:#ff3b5c"></i>Rubi</span></div></div><div class="planete"><div class="orbe" style="background:radial-gradient(circle at 32% 30%,#9aafb5,#486e78 46%,#1f5f70 80%,#040b18)"></div><span class="num">2 / 10</span><b>Vortha</b>Tundra beku di bawah dua matahari pucat<div class="min"><span><i style="background:#bfe6ff"></i>Es</span><span><i style="background:#d5dce6"></i>Perak</span><span><i style="background:#3d7bff"></i>Safir</span><span><i style="background:#5ff7ff"></i>Kriyonit</span></div></div><div class="planete"><div class="orbe" style="background:radial-gradient(circle at 32% 30%,#8f899e,#34284e 46%,#2c1650 80%,#03020c)"></div><span class="num">3 / 10</span><b>Nyx Prime</b>Hutan bercahaya yang tenggelam dalam malam<div class="min"><span><i style="background:#ffb13d"></i>Amber</span><span><i style="background:#c38bff"></i>Kecubung</span><span><i style="background:#ffe14d"></i>Spora emas</span><span><i style="background:#7dff9a"></i>Luminit</span></div></div><div class="planete"><div class="orbe" style="background:radial-gradient(circle at 32% 30%,#998b87,#462c24 46%,#8a2a0e 80%,#180502)"></div><span class="num">4 / 10</span><b>Solara</b>Dunia vulkanik dengan sungai lava<div class="min"><span><i style="background:#3a3346"></i>Obsidian</span><span><i style="background:#f2e14a"></i>Belerang</span><span><i style="background:#ff6a1f"></i>Magmatit</span><span><i style="background:#ff4fd8"></i>Plasmit</span></div></div><div class="planete"><div class="orbe" style="background:radial-gradient(circle at 32% 30%,#83848b,#1e202c 46%,#0c2230 80%,#000002)"></div><span class="num">5 / 10</span><b>Abyssia</b>Planet mati di tepi lubang hitam<div class="min"><span><i style="background:#4a5266"></i>Batu sabak hitam</span><span><i style="background:#eef3ff"></i>Iridium</span><span><i style="background:#55ffd9"></i>Kristal eter</span><span><i style="background:#8a5cff"></i>Hampa</span></div></div><div class="planete"><div class="orbe" style="background:radial-gradient(circle at 32% 30%,#d4c9b0,#b09c70 46%,#1f6f8f 80%,#06142a)"></div><span class="num">6 / 10</span><b>Aquaris</b>Kepulauan karang di samudra ungu<div class="min"><span><i style="background:#d9c48f"></i>Pasir koral</span><span><i style="background:#f4efe6"></i>Mutiara</span><span><i style="background:#cfe9f2"></i>Induk mutiara</span><span><i style="background:#1f8fff"></i>Abisit</span></div></div><div class="planete"><div class="orbe" style="background:radial-gradient(circle at 32% 30%,#8fa18b,#34542c 46%,#2f6a3a 80%,#03140a)"></div><span class="num">7 / 10</span><b>Sylvane</b>Hutan raksasa pakis purba<div class="min"><span><i style="background:#6a5236"></i>Gambut</span><span><i style="background:#3fbf7f"></i>Giok</span><span><i style="background:#ffb02e"></i>Getah emas</span><span><i style="background:#7dff6a"></i>Klorit</span></div></div><div class="planete"><div class="orbe" style="background:radial-gradient(circle at 32% 30%,#d4d0df,#b0aac4 46%,#6a5aa8 80%,#0b0820)"></div><span class="num">8 / 10</span><b>Cristallia</b>Gurun kristal tempat cahaya pecah jadi pelangi<div class="min"><span><i style="background:#e6e2f0"></i>Kuarsa</span><span><i style="background:#bfe8ff"></i>Opal</span><span><i style="background:#ff9ad0"></i>Prisma</span><span><i style="background:#ffffff"></i>Berlian</span></div></div><div class="planete"><div class="orbe" style="background:radial-gradient(circle at 32% 30%,#96979e,#40424e 46%,#2a3550 80%,#05060c)"></div><span class="num">9 / 10</span><b>Tempestia</b>Planet badai abadi yang disambar petir<div class="min"><span><i style="background:#4b4f5c"></i>Basal</span><span><i style="background:#9aa3b5"></i>Tungsten</span><span><i style="background:#ffe600"></i>Gunturit</span><span><i style="background:#6fd0ff"></i>Badaium</span></div></div><div class="planete"><div class="orbe" style="background:radial-gradient(circle at 32% 30%,#c0b096,#8c7040 46%,#5a3a14 80%,#0a0604)"></div><span class="num">10 / 10</span><b>Kronos</b>Asteroid emas di gerbang tata surya<div class="min"><span><i style="background:#a08a68"></i>Regolit</span><span><i style="background:#e8e8f0"></i>Platina</span><span><i style="background:#9fffe0"></i>Helium-3</span><span><i style="background:#ffd23f"></i>Stellium</span></div></div></div>
+<a class="plus" href="../guide.html#planetes">📖 Selengkapnya di panduan (bahasa Inggris)</a>
+
+<h2 id="createur">👤 Dibuat oleh satu orang</h2>
 <div class="carte dev">
 <p class="nom">Louis-Quentin Dechaux</p>
 <p class="role">Produser · Kreator · Pengembang · Penyunting video</p>
 <blockquote>“Halo dan selamat datang! Saya membuat Castaway Miner sendirian, satu pembaruan demi satu. Ada bug, ide, atau planet favorit? Kirimi saya pesan: saya membaca semuanya, dan banyak yang akhirnya masuk ke dalam game.”</blockquote>
 <p class="note">Dirancang dan dikembangkan dengan HTML5, JavaScript, dan WebGL.</p>
-<a class="btn s" href="mailto:dechaux49@gmail.com">✉️ dechaux49@gmail.com</a>
+<a class="btn" href="mailto:dechaux49@gmail.com">✉️ dechaux49@gmail.com</a>
 </div>
 
+<h2 id="questions">❓ Pertanyaan umum</h2>
+<div class="faq"><details><summary>Apakah game ini gratis?</summary><p>Ya. Seluruh game gratis dan semua kemajuan bisa didapat dengan bermain. Tidak ada iklan paksa. Versi Android menawarkan pembelian opsional.</p></details><details><summary>Di mana bisa bermain?</summary><p>Di sini, di browser-mu (ponsel, tablet, atau komputer), dan di itch.io. Versi Android sedang diuji di Google Play: kamu bisa jadi penguji.</p></details><details><summary>Apakah kemajuanku tersimpan?</summary><p>Ya, otomatis, di perangkatmu. Browser dan aplikasi Android masing-masing punya simpanan sendiri.</p></details><details><summary>Apakah perlu koneksi Internet?</summary><p>Hanya untuk memuat game pertama kali. Setelah itu game tetap berjalan tanpa koneksi.</p></details><details><summary>Bahasa apa saja?</summary><p>Indonesia, Inggris, Prancis, Spanyol, Portugis, Jerman, Jepang, Hindi, dan Urdu.</p></details><details><summary>Saya menemukan bug atau punya ide!</summary><p>Kirim email ke dechaux49@gmail.com dan ceritakan apa yang terjadi (planet, momen, ponsel). Semua pesan dibaca.</p></details></div>
+
+<h2 id="avis">💬 Beri pendapatmu</h2>
+<div class="avis"><p>Sudah mencoba game ini? Pendapatmu membantu saya memperbaikinya. Tinggalkan komentar, sependek apa pun.</p><a class="btn" href="https://dechaux49.itch.io/castaway-miner#comments" rel="noopener">💬 Tulis komentar</a></div>
+
 <footer>
-<p>Bahasa</p>
-<nav class="langues"><a href="../en/" hreflang="en" lang="en">English</a><a href="../fr/" hreflang="fr" lang="fr">Français</a><a href="../es/" hreflang="es" lang="es">Español</a><a href="../pt/" hreflang="pt" lang="pt">Português</a><a href="../de/" hreflang="de" lang="de">Deutsch</a><a href="../ja/" hreflang="ja" lang="ja">日本語</a><a href="../hi/" hreflang="hi" lang="hi">हिन्दी</a><a href="../id/" hreflang="id" lang="id" class="on">Bahasa Indonesia</a><a href="../ur/" hreflang="ur" lang="ur">اردو</a></nav>
-<p>© 2026 Castaway Miner · Louis-Quentin Dechaux · <a href="mailto:dechaux49@gmail.com">Kontak</a> · <a href="../privacy.html">Privasi</a> · <a href="../guide.html">📖 Panduan lengkap (bahasa Inggris)</a></p>
-<p><a href="#">Kembali ke atas ↑</a></p>
+<p>Pers dan kreator konten: tangkapan layar, logo, dan informasi tersedia atas permintaan. <a href="mailto:dechaux49@gmail.com">dechaux49@gmail.com</a></p>
+<p>© 2026 Castaway Miner · Louis-Quentin Dechaux · <a href="mailto:dechaux49@gmail.com">Kontak</a> · <a href="../privacy.html">Privasi</a> · <a href="../guide.html">📖 Panduan (bahasa Inggris)</a></p>
+<p><a href="#haut">Kembali ke atas ↑</a></p>
 </footer>
 </main>
+<div id="fixe" class="fixe"><a class="btn or" href="../jouer/">▶ Main sekarang</a></div>
+<script>(function(){
+var m=document.querySelectorAll('details.menu');
+document.addEventListener('click',function(ev){for(var i=0;i<m.length;i++){if(!m[i].contains(ev.target)||ev.target.closest('.liste a'))m[i].removeAttribute('open')}});
+var l=document.querySelectorAll('a[data-l]');for(var i=0;i<l.length;i++)l[i].addEventListener('click',function(){try{localStorage.setItem('cm_site_lang',this.getAttribute('data-l'))}catch(e){}});
+var b=document.getElementById('jouer'),f=document.getElementById('fixe');
+if(b&&f&&'IntersectionObserver' in window)new IntersectionObserver(function(x){f.classList.toggle('vu',!x[0].isIntersecting)}).observe(b);
+var v=document.querySelector('video.action');if(v){if('IntersectionObserver' in window)new IntersectionObserver(function(x){if(x[0].isIntersecting){var p=v.play();if(p&&p.catch)p.catch(function(){})}else v.pause()},{threshold:.4}).observe(v);else v.controls=true}
+})();</script>
 </body>
 </html>
