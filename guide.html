@@ -326,7 +326,6 @@ document.addEventListener('click',function(ev){for(var i=0;i<m.length;i++){if(!m
 var l=document.querySelectorAll('a[data-l]');for(var i=0;i<l.length;i++)l[i].addEventListener('click',function(){try{localStorage.setItem('cm_site_lang',this.getAttribute('data-l'))}catch(e){}});
 var b=document.getElementById('jouer'),f=document.getElementById('fixe');
 if(b&&f&&'IntersectionObserver' in window)new IntersectionObserver(function(x){f.classList.toggle('vu',!x[0].isIntersecting)}).observe(b);
-var v=document.querySelector('video.action');if(v){if('IntersectionObserver' in window)new IntersectionObserver(function(x){if(x[0].isIntersecting){var p=v.play();if(p&&p.catch)p.catch(function(){})}else v.pause()},{threshold:.4}).observe(v);else v.controls=true}
 })();</script>
 </body>
 </html>
